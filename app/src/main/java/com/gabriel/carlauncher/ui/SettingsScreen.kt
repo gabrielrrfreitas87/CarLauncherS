@@ -59,7 +59,7 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: Exception) {
             }
-            vm.setPhoto(uri.toString())
+            vm.updatePhoto(uri.toString())
         }
     }
 
@@ -75,16 +75,16 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
 
             Section("Seu carro", t)
             OutlinedTextField(
-                value = vm.brand, onValueChange = { vm.setBrand(it.take(18)) },
+                value = vm.brand, onValueChange = { vm.updateBrand(it.take(18)) },
                 label = { Text("Nome no painel") }, singleLine = true, modifier = Modifier.fillMaxWidth()
             )
             Text("Cor do carro desenhado", color = t.sub, fontSize = 13.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CarColors.forEachIndexed { i, (name, _) -> Chip(name, vm.carColor == i, t) { vm.setCarColor(i) } }
+                CarColors.forEachIndexed { i, (name, _) -> Chip(name, vm.carColor == i, t) { vm.updateCarColor(i) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { pickPhoto.launch(arrayOf("image/*")) }) { Text("Usar foto do meu carro") }
-                if (vm.photo != null) OutlinedButton(onClick = { vm.setPhoto(null) }) { Text("Voltar ao Celta padrão") }
+                if (vm.photo != null) OutlinedButton(onClick = { vm.updatePhoto(null) }) { Text("Voltar ao Celta padrão") }
             }
 
             Section("OBD2 (adaptador ELM327 Bluetooth)", t)
@@ -97,7 +97,7 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 Text("Nenhum aparelho pareado encontrado.", color = t.sub, fontSize = 13.sp)
             } else {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    devices.forEach { (name, addr) -> Chip(name, vm.obdAddr == addr, t) { vm.setObdAddr(addr) } }
+                    devices.forEach { (name, addr) -> Chip(name, vm.obdAddr == addr, t) { vm.updateObdAddr(addr) } }
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -107,23 +107,23 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 OutlinedButton(onClick = { ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }) { Text("Abrir Bluetooth") }
             }
             SwitchRow("Conectar automaticamente ao abrir", vm.autoConnect, t) { vm.setAuto(it) }
-            SwitchRow("Modo demonstração (dados simulados)", vm.demo, t) { vm.setDemo(it) }
+            SwitchRow("Modo demonstração (dados simulados)", vm.demo, t) { vm.updateDemo(it) }
 
             Section("Dados do veículo", t)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = vm.tank, onValueChange = { vm.setTank(it) }, label = { Text("Tanque (L)") },
+                    value = vm.tank, onValueChange = { vm.updateTank(it) }, label = { Text("Tanque (L)") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
-                    value = vm.kml, onValueChange = { vm.setKml(it) }, label = { Text("Consumo (km/l)") },
+                    value = vm.kml, onValueChange = { vm.updateKml(it) }, label = { Text("Consumo (km/l)") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
             }
             OutlinedTextField(
-                value = vm.ratios, onValueChange = { vm.setRatios(it) },
+                value = vm.ratios, onValueChange = { vm.updateRatios(it) },
                 label = { Text("Marchas: rpm por km/h de cada marcha (1ª a 5ª)") },
                 singleLine = true, modifier = Modifier.fillMaxWidth()
             )

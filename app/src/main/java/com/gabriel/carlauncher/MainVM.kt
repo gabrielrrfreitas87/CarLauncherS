@@ -66,15 +66,15 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         val light = com.gabriel.carlauncher.ui.Themes[themeIdx].light
         setTheme(if (light) 1 else 0)
     }
-    fun setBrand(v: String) { brand = v; sp.edit().putString("brand", v).apply() }
-    fun setCarColor(i: Int) { carColor = i; sp.edit().putInt("carColor", i).apply() }
-    fun setPhoto(v: String?) { photo = v; sp.edit().putString("photo", v).apply() }
-    fun setObdAddr(v: String) { obdAddr = v; sp.edit().putString("obdAddr", v).apply() }
+    fun updateBrand(v: String) { brand = v; sp.edit().putString("brand", v).apply() }
+    fun updateCarColor(i: Int) { carColor = i; sp.edit().putInt("carColor", i).apply() }
+    fun updatePhoto(v: String?) { photo = v; sp.edit().putString("photo", v).apply() }
+    fun updateObdAddr(v: String) { obdAddr = v; sp.edit().putString("obdAddr", v).apply() }
     fun setAuto(v: Boolean) { autoConnect = v; sp.edit().putBoolean("auto", v).apply() }
-    fun setDemo(v: Boolean) { demo = v; sp.edit().putBoolean("demo", v).apply(); applyObd() }
-    fun setTank(v: String) { tank = v; sp.edit().putString("tank", v).apply() }
-    fun setKml(v: String) { kml = v; sp.edit().putString("kml", v).apply() }
-    fun setRatios(v: String) { ratios = v; sp.edit().putString("ratios", v).apply() }
+    fun updateDemo(v: Boolean) { demo = v; sp.edit().putBoolean("demo", v).apply(); applyObd() }
+    fun updateTank(v: String) { tank = v; sp.edit().putString("tank", v).apply() }
+    fun updateKml(v: String) { kml = v; sp.edit().putString("kml", v).apply() }
+    fun updateRatios(v: String) { ratios = v; sp.edit().putString("ratios", v).apply() }
 
     fun togglePin(pkg: String) {
         dock = if (pkg in dock) dock - pkg else dock + pkg
@@ -90,7 +90,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     fun connectNow() {
         if (obdAddr.isNotBlank()) {
-            if (demo) setDemo(false)
+            if (demo) updateDemo(false)
             obd.start(obdAddr)
         }
     }
