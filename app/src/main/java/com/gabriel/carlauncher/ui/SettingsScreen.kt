@@ -1,0 +1,143 @@
+package com.gabriel.carlauncher.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gabriel.carlauncher.MainVM
+import com.gabriel.carlauncher.obd.ObdState
+
+@Composable
+private fun Section(text: String, t: CarTheme) {
+    Text(text, color = t.accent, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, t: CarTheme, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = t.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
+    val ctx = LocalContext.current
+    var devices by remember { mutableStateOf(vm.obd.pairedDevices()) }
+
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            vm.setPhoto(uri.toString())
+        }
+    }
+
+    Glass(t, Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Section("Tema", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Themes.forEachIndexed { i, th -> Chip(th.name, vm.themeIdx == i, t) { vm.setTheme(i) } }
+            }
+
+            Section("Seu carro", t)
+            OutlinedTextField(
+                value = vm.brand, onValueChange = { vm.setBrand(it.take(18)) },
+                label = { Text("Nome no painel") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Text("Cor do carro desenhado", color = t.sub, fontSize = 13.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CarColors.forEachIndexed { i, (name, _) -> Chip(name, vm.carColor == i, t) { vm.setCarColor(i) } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { pickPhoto.launch(arrayOf("image/*")) }) { Text("Usar foto do meu carro") }
+                if (vm.photo != null) OutlinedButton(onClick = { vm.setPhoto(null) }) { Text("Voltar ao Celta padrão") }
+            }
+
+            Section("OBD2 (adaptador ELM327 Bluetooth)", t)
+            Text(
+                "1) Pareie o adaptador nas configurações de Bluetooth (senha 1234 ou 0000).  2) Escolha-o abaixo.  3) Conectar.",
+                color = t.sub, fontSize = 13.sp
+            )
+            Text("Status: ${o.status}", color = t.text, fontSize = 14.sp)
+            if (devices.isEmpty()) {
+                Text("Nenhum aparelho pareado encontrado.", color = t.sub, fontSize = 13.sp)
+            } else {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    devices.forEach { (name, addr) -> Chip(name, vm.obdAddr == addr, t) { vm.setObdAddr(addr) } }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { vm.connectNow() }) { Text("Conectar") }
+                OutlinedButton(onClick = { vm.obd.stop() }) { Text("Desconectar") }
+                OutlinedButton(onClick = { devices = vm.obd.pairedDevices() }) { Text("Atualizar lista") }
+                OutlinedButton(onClick = { ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }) { Text("Abrir Bluetooth") }
+            }
+            SwitchRow("Conectar automaticamente ao abrir", vm.autoConnect, t) { vm.setAuto(it) }
+            SwitchRow("Modo demonstração (dados simulados)", vm.demo, t) { vm.setDemo(it) }
+
+            Section("Dados do veículo", t)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = vm.tank, onValueChange = { vm.setTank(it) }, label = { Text("Tanque (L)") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = vm.kml, onValueChange = { vm.setKml(it) }, label = { Text("Consumo (km/l)") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            OutlinedTextField(
+                value = vm.ratios, onValueChange = { vm.setRatios(it) },
+                label = { Text("Marchas: rpm por km/h de cada marcha (1ª a 5ª)") },
+                singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "A marcha mostrada é estimada pela relação rpm ÷ velocidade. Ajuste os números até bater com o seu carro.",
+                color = t.sub, fontSize = 12.sp
+            )
+
+            Section("Sistema", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }) { Text("Liberar acesso à mídia") }
+                Button(onClick = { ctx.openSettings(Settings.ACTION_HOME_SETTINGS) }) { Text("Definir como launcher padrão") }
+                OutlinedButton(onClick = { ctx.openSettings(Settings.ACTION_SETTINGS) }) { Text("Configurações do Android") }
+            }
+        }
+    }
+}

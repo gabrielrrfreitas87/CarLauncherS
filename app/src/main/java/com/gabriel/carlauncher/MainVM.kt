@@ -1,0 +1,133 @@
+package com.gabriel.carlauncher
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.gabriel.carlauncher.apps.AppItem
+import com.gabriel.carlauncher.apps.AppsRepo
+import com.gabriel.carlauncher.media.MediaInfo
+import com.gabriel.carlauncher.media.MediaRepo
+import com.gabriel.carlauncher.obd.ObdManager
+import com.gabriel.carlauncher.obd.ObdState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.ln
+
+class MainVM(app: Application) : AndroidViewModel(app) {
+
+    private val sp = app.getSharedPreferences("car", Context.MODE_PRIVATE)
+    val obd = ObdManager(app)
+    private val mediaRepo = MediaRepo(app)
+    private val appsRepo = AppsRepo(app)
+
+    val media = mediaRepo.flow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MediaInfo())
+
+    // navegação
+    var tab by mutableStateOf(Tab.VEICULO)
+    var drawerOpen by mutableStateOf(false)
+    var drawerPick by mutableStateOf(false)
+
+    // apps
+    var apps by mutableStateOf<List<AppItem>>(emptyList()); private set
+    var dock by mutableStateOf(
+        sp.getString("dock", "com.google.android.youtube,com.waze,com.spotify.music,com.android.chrome")!!
+            .split(",").filter { it.isNotBlank() }
+    ); private set
+
+    // aparência
+    var themeIdx by mutableIntStateOf(sp.getInt("theme", 0)); private set
+    var brand by mutableStateOf(sp.getString("brand", "CELTA")!!); private set
+    var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
+    var photo by mutableStateOf(sp.getString("photo", null)); private set
+
+    // OBD
+    var obdAddr by mutableStateOf(sp.getString("obdAddr", "")!!); private set
+    var autoConnect by mutableStateOf(sp.getBoolean("auto", true)); private set
+    var demo by mutableStateOf(sp.getBoolean("demo", true)); private set
+
+    // dados do veículo (texto, para os campos de edição)
+    var tank by mutableStateOf(sp.getString("tank", "47")!!); private set
+    var kml by mutableStateOf(sp.getString("kml", "12")!!); private set
+    var ratios by mutableStateOf(sp.getString("ratios", "120,68,46,35,28")!!); private set
+
+    // ---------- setters ----------
+    fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme", i).apply() }
+    fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
+    fun toggleLightDark() {
+        val light = com.gabriel.carlauncher.ui.Themes[themeIdx].light
+        setTheme(if (light) 1 else 0)
+    }
+    fun setBrand(v: String) { brand = v; sp.edit().putString("brand", v).apply() }
+    fun setCarColor(i: Int) { carColor = i; sp.edit().putInt("carColor", i).apply() }
+    fun setPhoto(v: String?) { photo = v; sp.edit().putString("photo", v).apply() }
+    fun setObdAddr(v: String) { obdAddr = v; sp.edit().putString("obdAddr", v).apply() }
+    fun setAuto(v: Boolean) { autoConnect = v; sp.edit().putBoolean("auto", v).apply() }
+    fun setDemo(v: Boolean) { demo = v; sp.edit().putBoolean("demo", v).apply(); applyObd() }
+    fun setTank(v: String) { tank = v; sp.edit().putString("tank", v).apply() }
+    fun setKml(v: String) { kml = v; sp.edit().putString("kml", v).apply() }
+    fun setRatios(v: String) { ratios = v; sp.edit().putString("ratios", v).apply() }
+
+    fun togglePin(pkg: String) {
+        dock = if (pkg in dock) dock - pkg else dock + pkg
+        sp.edit().putString("dock", dock.joinToString(",")).apply()
+    }
+
+    // ---------- ações ----------
+    fun applyObd() {
+        obd.stop()
+        if (demo) obd.startDemo()
+        else if (autoConnect && obdAddr.isNotBlank()) obd.start(obdAddr)
+    }
+
+    fun connectNow() {
+        if (obdAddr.isNotBlank()) {
+            if (demo) setDemo(false)
+            obd.start(obdAddr)
+        }
+    }
+
+    fun refreshApps() {
+        viewModelScope.launch {
+            apps = withContext(Dispatchers.Default) { appsRepo.load() }
+        }
+    }
+
+    fun launch(pkg: String) = appsRepo.launch(pkg)
+    fun playPause() = mediaRepo.playPause()
+    fun next() = mediaRepo.next()
+    fun prev() = mediaRepo.prev()
+
+    // ---------- cálculos ----------
+    /** Marcha estimada pela relação rpm / velocidade (não vem do OBD). */
+    fun gearOf(o: ObdState): String {
+        val spd = o.speed ?: return "N"
+        val rpm = o.rpm ?: return "N"
+        if (spd < 3) return "N"
+        val list = ratios.split(",").mapNotNull { it.trim().toFloatOrNull() }.filter { it > 0f }
+        if (list.isEmpty()) return "N"
+        val r = rpm.toFloat() / spd
+        val idx = list.indices.minByOrNull { abs(ln(r) - ln(list[it])) } ?: return "N"
+        return (idx + 1).toString()
+    }
+
+    fun rangeKm(o: ObdState): Int? {
+        val f = o.fuel ?: return null
+        val tk = tank.replace(',', '.').toFloatOrNull() ?: return null
+        val k = kml.replace(',', '.').toFloatOrNull() ?: return null
+        return (f / 100f * tk * k).toInt()
+    }
+
+    override fun onCleared() {
+        obd.stop()
+        super.onCleared()
+    }
+}
