@@ -3,7 +3,6 @@ package com.gabriel.carlauncher
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Settings
@@ -15,7 +14,6 @@ enum class Tab(val label: String, val icon: ImageVector) {
     VEICULO("Veículo", Icons.Filled.DirectionsCar),
     NAV("Navegação", Icons.Filled.Navigation),
     MIDIA("Mídia", Icons.Filled.MusicNote),
-    SOM("Som", Icons.Filled.Equalizer),
     OBD("OBD2", Icons.Filled.Speed),
     AJUSTES("Ajustes", Icons.Filled.Settings)
 }

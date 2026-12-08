@@ -54,3 +54,4 @@ Launcher Android para central multimídia de carro: painel de status, gauges, m�
 - **Cor de destaque**: Ajustes → Cor de destaque; vale para o launcher e para a aba OBD2.
 - **Tema Banguela** (preto e dourado, padrão), **tela Início** (mídia, navegação, atalhos) e **fonte** escolhível em Ajustes.
 - **Carro 3D** (Celta preto) na tela Início: botão Foto/3D no painel do carro; arraste para girar; faróis e lanternas acendem.
+- Atalhos da tela Início personalizáveis (segure para trocar); equalizador removido.

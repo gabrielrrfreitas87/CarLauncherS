@@ -10,7 +10,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabriel.carlauncher.apps.AppItem
 import com.gabriel.carlauncher.apps.AppsRepo
-import com.gabriel.carlauncher.audio.EqManager
 import com.gabriel.carlauncher.media.MediaInfo
 import com.gabriel.carlauncher.media.MediaRepo
 import com.gabriel.carlauncher.obd.ObdManager
@@ -29,7 +28,6 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     private val sp = app.getSharedPreferences("car", Context.MODE_PRIVATE)
     val obd = ObdManager(app)
     val telemetry = Telemetry(app, obd, viewModelScope)
-    val eq = EqManager(app)
     private val mediaRepo = MediaRepo(app)
     private val appsRepo = AppsRepo(app)
 
@@ -63,7 +61,10 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     // cor de destaque personalizada (0 = usar a do tema)
     var accentArgb by mutableIntStateOf(sp.getInt("accent", 0)); private set
 
-    var car3d by mutableStateOf(sp.getBoolean("car3d", false)); private set
+    var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
+    var shortcuts by mutableStateOf(
+        sp.getString("shortcuts", "tab:MIDIA,tab:NAV,act:phone,tab:OBD")!!.split(",")
+    ); private set
     var font by mutableIntStateOf(sp.getInt("font", 0)); private set
 
     // OBD
@@ -83,6 +84,10 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
     fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent", v).apply() }
     fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
+    fun updateShortcut(i: Int, id: String) {
+        shortcuts = shortcuts.toMutableList().also { if (i in it.indices) it[i] = id }
+        sp.edit().putString("shortcuts", shortcuts.joinToString(",")).apply()
+    }
     fun updateFont(i: Int) { font = i; sp.edit().putInt("font", i).apply() }
     fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme", i).apply() }
     fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
@@ -152,7 +157,6 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         obd.stop()
-        eq.release()
         super.onCleared()
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,7 +48,6 @@ import androidx.compose.material.icons.filled.DeviceThermostat
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -142,7 +142,6 @@ fun CarApp(vm: MainVM) {
                         Tab.VEICULO -> VehicleScreen(vm, t, obd, media)
                         Tab.NAV -> NavScreen(vm, t, obd)
                         Tab.MIDIA -> MediaScreen(vm, t, media)
-                        Tab.SOM -> EqScreen(vm, t)
                         Tab.OBD -> ObdHubScreen(vm, t, obd)
                         Tab.AJUSTES -> SettingsScreen(vm, t, obd)
                     }
@@ -178,8 +177,6 @@ fun Backdrop(t: CarTheme) {
         drawPath(p1, c, style = s)
         drawPath(p2, c, style = s)
         drawPath(p3, c, style = s)
-        drawCircle(t.accent.copy(alpha = 0.25f), 16.dp.toPx(), Offset(w * 0.84f, h * 0.55f))
-        drawCircle(t.accent, 6.dp.toPx(), Offset(w * 0.84f, h * 0.55f))
     }
 }
 
@@ -280,8 +277,8 @@ fun Dock(vm: MainVM, t: CarTheme, modifier: Modifier) {
 fun TabPill(vm: MainVM, t: CarTheme, modifier: Modifier) {
     Glass(t, modifier.height(56.dp), radius = 28.dp) {
         Row(
-            Modifier.fillMaxSize().padding(5.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Tab.values().forEach { tb ->
@@ -316,8 +313,6 @@ fun BottomBar(vm: MainVM, t: CarTheme) {
         Spacer(Modifier.width(12.dp))
         TabPill(vm, t, Modifier.weight(1.3f))
         Spacer(Modifier.width(12.dp))
-        RoundBtn(Icons.Filled.Search, t, 48.dp) { vm.drawerPick = false; vm.drawerOpen = true }
-        Spacer(Modifier.width(6.dp))
         RoundBtn(Icons.Filled.VolumeDown, t, 48.dp) { vol(AudioManager.ADJUST_LOWER) }
         Spacer(Modifier.width(6.dp))
         RoundBtn(Icons.Filled.VolumeUp, t, 48.dp) { vol(AudioManager.ADJUST_RAISE) }
@@ -396,16 +391,12 @@ fun Drawer(vm: MainVM, t: CarTheme) {
 @Composable
 fun VehicleScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
     val ctx = LocalContext.current
-    val photoBmp by produceState<ImageBitmap?>(null, vm.photo) {
-        value = vm.photo?.let { withContext(Dispatchers.IO) { loadPhoto(ctx, it) } }
-    }
-    val defaultCar = ImageBitmap.imageResource(R.drawable.celta)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             StatusCard(vm, t, o, Modifier.weight(1f).fillMaxWidth())
             MediaCard(vm, t, m, Modifier.fillMaxWidth().height(76.dp))
         }
-        CarStage(t, vm.carColor, photoBmp ?: defaultCar, Modifier.weight(0.58f).fillMaxHeight())
+        CarPanel(vm, t, Modifier.weight(0.58f).fillMaxHeight(), showSpeed = false)
     }
 }
 

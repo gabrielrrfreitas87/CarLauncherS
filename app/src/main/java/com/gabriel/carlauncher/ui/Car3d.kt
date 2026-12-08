@@ -7,6 +7,16 @@ import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Text
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.gabriel.carlauncher.MainVM
+import com.gabriel.carlauncher.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -161,7 +171,7 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
         GLES30.glDisable(GLES30.GL_CULL_FACE)
 
         val fov = 35f
-        val dist = max(8.4f / aspect, 6.2f)
+        val dist = max(4.6f, 2.9f / (0.315f * aspect))
         val pitch = Math.toRadians(11.0)
         val eyeY = 0.8f + dist * sin(pitch).toFloat()
         val eyeZ = dist * cos(pitch).toFloat()
@@ -252,6 +262,32 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
         ) {
             Chip("Faróis", head, t) { head = !head }
             Chip("Lanternas", tail, t) { tail = !tail }
+        }
+    }
+}
+
+/** Painel do carro: foto ou 3D, com botões para alternar. */
+@Composable
+fun CarPanel(vm: MainVM, t: CarTheme, modifier: Modifier = Modifier, showSpeed: Boolean = false, speed: Int? = null) {
+    val ctx = LocalContext.current
+    val photoBmp by produceState<ImageBitmap?>(null, vm.photo) {
+        value = vm.photo?.let { withContext(Dispatchers.IO) { loadPhoto(ctx, it) } }
+    }
+    val defaultCar = ImageBitmap.imageResource(R.drawable.celta)
+    Glass(t, modifier) {
+        Box(Modifier.fillMaxSize().padding(6.dp)) {
+            if (vm.car3d) Car3dView(t, Modifier.fillMaxSize())
+            else CarStage(t, vm.carColor, photoBmp ?: defaultCar, Modifier.fillMaxSize())
+            Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("Foto", !vm.car3d, t) { vm.updateCar3d(false) }
+                Chip("3D", vm.car3d, t) { vm.updateCar3d(true) }
+            }
+            if (showSpeed) {
+                Text(
+                    (speed?.toString() ?: "--") + " km/h", color = t.text, fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
+                )
+            }
         }
     }
 }

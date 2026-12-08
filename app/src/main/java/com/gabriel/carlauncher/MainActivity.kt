@@ -43,7 +43,6 @@ class MainActivity : ComponentActivity() {
 
         setContent { CarApp(vm) }
         startObd()
-        vm.eq.start()
     }
 
     override fun onResume() {
