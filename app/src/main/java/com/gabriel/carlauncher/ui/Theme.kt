@@ -61,7 +61,22 @@ val Themes = listOf(
         Color(0xFFFFFBEB), Color(0xFFB8AB8A),
         Color(0xFFF59E0B), Color(0xFFFB923C),
         Color(0x26FFFFFF), Color(0xFFEF4444), false
+    ),
+    CarTheme(
+        "Banguela", Color(0xFF16120B), Color(0xFF050505),
+        Color(0x14FFFFFF), Color(0x4DD4A24A),
+        Color(0xFFF5F1E8), Color(0xFFB5AA95),
+        Color(0xFFE8B04A), Color(0xFFFFD98A),
+        Color(0x26FFFFFF), Color(0xFFEF4444), false
     )
+)
+
+val Fonts = listOf(
+    "Padrão" to androidx.compose.ui.text.font.FontFamily.Default,
+    "Sans" to androidx.compose.ui.text.font.FontFamily.SansSerif,
+    "Serifada" to androidx.compose.ui.text.font.FontFamily.Serif,
+    "Mono" to androidx.compose.ui.text.font.FontFamily.Monospace,
+    "Cursiva" to androidx.compose.ui.text.font.FontFamily.Cursive
 )
 
 val CarColors = listOf(

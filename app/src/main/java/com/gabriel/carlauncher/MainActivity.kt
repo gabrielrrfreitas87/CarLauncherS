@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         addOnNewIntentListener { intent: Intent ->
             if (intent.hasCategory(Intent.CATEGORY_HOME)) {
                 vm.drawerOpen = false
-                vm.tab = Tab.VEICULO
+                vm.tab = Tab.INICIO
             }
         }
 

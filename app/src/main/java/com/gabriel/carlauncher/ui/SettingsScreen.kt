@@ -92,7 +92,7 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
         }
     }
     var hue by remember { mutableFloatStateOf(200f) }
-    val swatches = listOf(0xFF38BDF8, 0xFF22D3EE, 0xFF34D399, 0xFFA3E635, 0xFFFBBF24, 0xFFFB923C, 0xFFF43F5E, 0xFFC084FC)
+    val swatches = listOf(0xFFE8B04A, 0xFF38BDF8, 0xFF22D3EE, 0xFF34D399, 0xFFA3E635, 0xFFFBBF24, 0xFFFB923C, 0xFFF43F5E, 0xFFC084FC)
 
     Glass(t, Modifier.fillMaxSize()) {
         Column(
@@ -123,6 +123,14 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                     vm.updateAccent(android.graphics.Color.HSVToColor(floatArrayOf(it, 0.75f, 1f)))
                 }, valueRange = 0f..360f
             )
+
+            Section("Tela de início", t)
+            SwitchRow("Mostrar o carro em 3D (em vez da foto)", vm.car3d, t) { vm.updateCar3d(it) }
+
+            Section("Fonte", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Fonts.forEachIndexed { i, (name, _) -> Chip(name, vm.font == i, t) { vm.updateFont(i) } }
+            }
 
             Section("Abertura (animação e voz)", t)
             SwitchRow("Mostrar animação ao abrir", vm.splashOn, t) { vm.updateSplashOn(it) }

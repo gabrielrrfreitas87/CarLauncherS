@@ -115,8 +115,8 @@ fun CarApp(vm: MainVM) {
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = vm.drawerOpen || vm.tab != Tab.VEICULO) {
-        if (vm.drawerOpen) vm.drawerOpen = false else vm.tab = Tab.VEICULO
+    BackHandler(enabled = vm.drawerOpen || vm.tab != Tab.INICIO) {
+        if (vm.drawerOpen) vm.drawerOpen = false else vm.tab = Tab.INICIO
     }
     BackHandler(enabled = vm.splashShowing) {
         Welcome.stop()
@@ -126,6 +126,9 @@ fun CarApp(vm: MainVM) {
     MaterialTheme(
         colorScheme = if (t.light) lightColorScheme(primary = t.accent) else darkColorScheme(primary = t.accent)
     ) {
+      androidx.compose.material3.ProvideTextStyle(
+        androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
+      ) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
             Backdrop(t)
             Column(
@@ -135,6 +138,7 @@ fun CarApp(vm: MainVM) {
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (vm.tab) {
+                        Tab.INICIO -> HomeScreen(vm, t, obd, media)
                         Tab.VEICULO -> VehicleScreen(vm, t, obd, media)
                         Tab.NAV -> NavScreen(vm, t, obd)
                         Tab.MIDIA -> MediaScreen(vm, t, media)
@@ -149,6 +153,7 @@ fun CarApp(vm: MainVM) {
             if (vm.drawerOpen) Drawer(vm, t)
             if (vm.splashShowing) SplashScreen(vm)
         }
+      }
     }
 }
 

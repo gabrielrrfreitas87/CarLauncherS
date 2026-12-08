@@ -36,7 +36,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     val media = mediaRepo.flow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), MediaInfo())
 
     // navegação
-    var tab by mutableStateOf(Tab.VEICULO)
+    var tab by mutableStateOf(Tab.INICIO)
     var drawerOpen by mutableStateOf(false)
     var drawerPick by mutableStateOf(false)
 
@@ -48,7 +48,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     ); private set
 
     // aparência
-    var themeIdx by mutableIntStateOf(sp.getInt("theme", 0)); private set
+    var themeIdx by mutableIntStateOf(sp.getInt("theme", 6)); private set
     var brand by mutableStateOf(sp.getString("brand", "CELTA")!!); private set
     var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
     var photo by mutableStateOf(sp.getString("photo", null)); private set
@@ -62,6 +62,9 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     // cor de destaque personalizada (0 = usar a do tema)
     var accentArgb by mutableIntStateOf(sp.getInt("accent", 0)); private set
+
+    var car3d by mutableStateOf(sp.getBoolean("car3d", false)); private set
+    var font by mutableIntStateOf(sp.getInt("font", 0)); private set
 
     // OBD
     var obdAddr by mutableStateOf(sp.getString("obdAddr", "")!!); private set
@@ -79,6 +82,8 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateSplashLogo(v: String?) { splashLogo = v; sp.edit().putString("splashLogo", v).apply() }
     fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
     fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent", v).apply() }
+    fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
+    fun updateFont(i: Int) { font = i; sp.edit().putInt("font", i).apply() }
     fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme", i).apply() }
     fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
     fun toggleLightDark() {

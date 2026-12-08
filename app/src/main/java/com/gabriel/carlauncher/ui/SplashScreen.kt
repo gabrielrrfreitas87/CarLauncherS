@@ -40,6 +40,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import com.gabriel.carlauncher.R
 import com.gabriel.carlauncher.MainVM
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -50,7 +56,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SplashScreen(vm: MainVM) {
     val ctx = LocalContext.current
-    val t = Themes[1].withAccent(vm.accentArgb)
+    val t = Themes.last().withAccent(vm.accentArgb)
 
     val logo by produceState<ImageBitmap?>(null, vm.splashLogo) {
         value = vm.splashLogo?.let { withContext(Dispatchers.IO) { loadPhoto(ctx, it) } }
@@ -60,6 +66,8 @@ fun SplashScreen(vm: MainVM) {
     val logoS = remember { Animatable(0.65f) }
     val textA = remember { Animatable(0f) }
     val out = remember { Animatable(1f) }
+    val prog = remember { Animatable(0f) }
+    val car = ImageBitmap.imageResource(R.drawable.celta)
 
     val inf = rememberInfiniteTransition(label = "splash")
     val ang by inf.animateFloat(
@@ -67,6 +75,7 @@ fun SplashScreen(vm: MainVM) {
     )
 
     LaunchedEffect(Unit) {
+        launch { prog.animateTo(1f, tween(4200, easing = LinearEasing)) }
         launch { logoA.animateTo(1f, tween(900)) }
         launch { logoS.animateTo(1f, tween(1300, easing = FastOutSlowInEasing)) }
         delay(500)
@@ -78,52 +87,74 @@ fun SplashScreen(vm: MainVM) {
         vm.splashShowing = false
     }
 
+    val words = vm.welcome.trim()
+    val cut = words.lastIndexOf(' ')
+    val line1 = if (cut > 0) words.substring(0, cut) else ""
+    val line2 = if (cut > 0) words.substring(cut + 1) else words
+    val gold = Brush.horizontalGradient(listOf(Color(0xFFB8862F), Color(0xFFFFE08A), Color(0xFFD9A441)))
+
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = out.value }
-            .background(Brush.radialGradient(listOf(Color(0xFF16233A), Color.Black)))
+            .background(Color.Black)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 Welcome.stop()
                 vm.splashShowing = false
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val st = 6.dp.toPx()
-                    val tl = Offset(st / 2, st / 2)
-                    val sz = Size(size.width - st, size.height - st)
-                    drawArc(t.accent.copy(alpha = 0.18f), 0f, 360f, false, tl, sz, style = Stroke(st))
-                    drawArc(t.accent2, ang, 80f, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
-                    drawArc(t.accent, ang + 180f, 80f, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
-                }
-                Box(
-                    Modifier.size(150.dp).graphicsLayer {
-                        alpha = logoA.value
-                        scaleX = logoS.value
-                        scaleY = logoS.value
-                    },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val l = logo
-                    if (l != null) {
-                        Image(l, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    } else {
-                        Badge(t, 120.dp)
-                    }
-                }
-            }
-            Spacer(Modifier.height(28.dp))
-            Text(
-                vm.welcome,
-                color = Color.White,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.graphicsLayer { alpha = textA.value }
+        Image(car, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.55f)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0xCC000000), Color(0x66000000), Color(0xEE000000)))
             )
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            val y = size.height * 0.80f
+            drawLine(Brush.horizontalGradient(listOf(Color.Transparent, t.accent, Color.Transparent)),
+                Offset(0f, y), Offset(size.width, y - 40.dp.toPx()), 2.dp.toPx())
+            drawLine(Brush.horizontalGradient(listOf(Color.Transparent, t.accent2.copy(alpha = 0.5f), Color.Transparent)),
+                Offset(0f, y + 14.dp.toPx()), Offset(size.width, y - 26.dp.toPx()), 1.dp.toPx())
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(width = 220.dp, height = 110.dp).graphicsLayer {
+                    alpha = logoA.value
+                    scaleX = logoS.value
+                    scaleY = logoS.value
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                val l = logo
+                if (l != null) Image(l, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Badge(t, 96.dp)
+            }
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.graphicsLayer { alpha = textA.value }, horizontalAlignment = Alignment.CenterHorizontally) {
+                if (line1.isNotEmpty()) {
+                    Text(
+                        line1, color = Color.White, fontSize = 30.sp,
+                        fontStyle = FontStyle.Italic, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center
+                    )
+                }
+                Text(
+                    line2,
+                    style = TextStyle(
+                        brush = gold, fontSize = 68.sp, fontWeight = FontWeight.ExtraBold,
+                        fontStyle = FontStyle.Italic, textAlign = TextAlign.Center
+                    )
+                )
+            }
+            Spacer(Modifier.height(26.dp))
+            Box(Modifier.width(300.dp).height(5.dp).background(Color(0x33FFFFFF), androidx.compose.foundation.shape.RoundedCornerShape(3.dp))) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = prog.value
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    }.background(gold, androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                )
+            }
         }
     }
 }
