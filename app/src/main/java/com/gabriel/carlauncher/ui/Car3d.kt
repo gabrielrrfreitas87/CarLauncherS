@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -104,18 +103,16 @@ void main() {
 
 class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
     @Volatile var yaw = 35f
-    @Volatile var spin = true
     @Volatile var headlights = false
     @Volatile var taillights = false
     @Volatile var accent = floatArrayOf(0.9f, 0.7f, 0.3f)
-    @Volatile var clear = floatArrayOf(0.05f, 0.05f, 0.05f)
+    @Volatile var clear = floatArrayOf(0f, 0f, 0f)
 
     private var prog = 0
     private var vbo = 0
     private var ibo = 0
     private var nIdx = 0
     private var aspect = 1.6f
-    private var last = 0L
 
     private fun shader(type: Int, src: String): Int {
         val s = GLES30.glCreateShader(type)
@@ -150,7 +147,6 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, nV * 20, vb, GLES30.GL_STATIC_DRAW)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, ibo)
         GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, nI * 4, ib, GLES30.GL_STATIC_DRAW)
-        last = System.nanoTime()
     }
 
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
@@ -159,16 +155,14 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        val now = System.nanoTime()
-        val dt = (now - last) / 1e9f
-        last = now
-        if (spin) yaw = (yaw + 14f * dt) % 360f
-
         val c = clear
-        GLES30.glClearColor(c[0], c[1], c[2], 1f)
+        // Alpha zero deixa o fundo do painel Compose aparecer atrás do modelo 3D.
+        GLES30.glClearColor(c[0], c[1], c[2], 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         if (prog == 0 || nIdx == 0) return
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
 
         val fov = 35f
@@ -209,7 +203,7 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
     }
 }
 
-/** Celta 3D: arraste para girar; toque na dianteira/traseira para alternar a iluminação visual. */
+/** Celta 3D: fica imóvel por padrão; arraste para girar. Toque nas metades para alternar faróis/lanternas. */
 @Composable
 fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -221,8 +215,7 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
     renderer.headlights = head
     renderer.taillights = tail
     renderer.accent = floatArrayOf(t.accent.red, t.accent.green, t.accent.blue)
-    val bg = lerp(t.bgTop, t.bgBottom, 0.5f)
-    renderer.clear = floatArrayOf(bg.red, bg.green, bg.blue)
+    renderer.clear = floatArrayOf(0f, 0f, 0f)
 
     DisposableEffect(Unit) {
         onDispose { ref[0]?.onPause() }
@@ -234,7 +227,7 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
             GLSurfaceView(c).apply {
                 setEGLContextClientVersion(3)
                 setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-                holder.setFormat(PixelFormat.OPAQUE)
+                holder.setFormat(PixelFormat.TRANSLUCENT)
                 setRenderer(renderer)
                 var downX = 0f
                 var downY = 0f
@@ -243,8 +236,10 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                 setOnTouchListener { v, e ->
                     when (e.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
-                            downX = e.x; downY = e.y; lastX = e.x; dragged = false
-                            renderer.spin = false
+                            downX = e.x
+                            downY = e.y
+                            lastX = e.x
+                            dragged = false
                         }
                         MotionEvent.ACTION_MOVE -> {
                             if (kotlin.math.abs(e.x - downX) > 10f || kotlin.math.abs(e.y - downY) > 10f) dragged = true
@@ -259,9 +254,8 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                                 if (e.x < width * 0.48f) head = !head else tail = !tail
                                 v.performClick()
                             }
-                            v.postDelayed({ renderer.spin = true }, if (dragged) 2200L else 500L)
                         }
-                        MotionEvent.ACTION_CANCEL -> v.postDelayed({ renderer.spin = true }, 500L)
+                        MotionEvent.ACTION_CANCEL -> { /* permanece na posição atual */ }
                     }
                     true
                 }

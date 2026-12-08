@@ -68,6 +68,13 @@ val Themes = listOf(
         Color(0xFFF4F7FC), Color(0xFFA8B8D4),
         Color(0xFF079BFF), Color(0xFF62C8FF),
         Color(0x332A70C8), Color(0xFFFF5964), false
+    ),
+    CarTheme(
+        "ChatGPT Carbon", Color(0xFF050B16), Color(0xFF02050B),
+        Color(0xA6111D2D), Color(0x9938BDF8),
+        Color(0xFFF4F8FF), Color(0xFF9DAEC4),
+        Color(0xFF16B8FF), Color(0xFF7DD3FC),
+        Color(0x6638BDF8), Color(0xFFFF5964), false
     )
 )
 

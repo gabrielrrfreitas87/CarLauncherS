@@ -46,7 +46,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     ); private set
 
     // aparência
-    var themeIdx by mutableIntStateOf(sp.getInt("theme", 6)); private set
+    var themeIdx by mutableIntStateOf(sp.getInt("theme", 7)); private set
     var brand by mutableStateOf(sp.getString("brand", "CELTA")!!); private set
     var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
     var photo by mutableStateOf(sp.getString("photo", null)); private set

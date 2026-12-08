@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -124,10 +125,8 @@ fun CarApp(vm: MainVM) {
     BackHandler(enabled = vm.drawerOpen || vm.tab != Tab.INICIO) {
         if (vm.drawerOpen) vm.drawerOpen = false else vm.tab = Tab.INICIO
     }
-    BackHandler(enabled = vm.splashShowing) {
-        Welcome.stop()
-        vm.splashShowing = false
-    }
+    // O boot não pode ser pulado pelo botão voltar: aguarda o vídeo terminar.
+    BackHandler(enabled = vm.splashShowing) { }
 
     MaterialTheme(
         colorScheme = if (t.light) lightColorScheme(primary = t.accent) else darkColorScheme(primary = t.accent)
@@ -136,7 +135,18 @@ fun CarApp(vm: MainVM) {
         androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
       ) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
-            Backdrop(t)
+            if (t.name == "ChatGPT Carbon") {
+                Image(
+                    painter = painterResource(R.drawable.carbon_fiber),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = 0.88f
+                )
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99030A15), Color(0xD9020710)))))
+            } else {
+                Backdrop(t)
+            }
             Column(
                 Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
@@ -242,7 +252,7 @@ fun TopBar(vm: MainVM, t: CarTheme, o: ObdState) {
 
 @Composable
 fun DockBtn(t: CarTheme, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Glass(t, Modifier.size(56.dp), radius = 18.dp, onClick = onClick) {
+    Glass(t, Modifier.size(46.dp), radius = 15.dp, onClick = onClick) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
     }
 }
@@ -252,7 +262,7 @@ fun Dock(vm: MainVM, t: CarTheme, modifier: Modifier) {
     val pinned = vm.dock.mapNotNull { p -> vm.apps.firstOrNull { it.pkg == p } }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         DockBtn(t, onClick = { vm.drawerPick = false; vm.drawerOpen = true }) {
-            Icon(Icons.Filled.Apps, null, tint = t.text, modifier = Modifier.size(28.dp))
+            Icon(Icons.Filled.Apps, null, tint = t.text, modifier = Modifier.size(24.dp))
         }
         Spacer(Modifier.width(8.dp))
         LazyRow(
@@ -262,17 +272,17 @@ fun Dock(vm: MainVM, t: CarTheme, modifier: Modifier) {
         ) {
             items(pinned, key = { it.pkg }) { app ->
                 DockBtn(t, onClick = { vm.launch(app.pkg) }) {
-                    Image(app.icon, app.label, Modifier.size(38.dp))
+                    Image(app.icon, app.label, Modifier.size(30.dp))
                 }
             }
         }
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(t.accent)
+            Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(t.accent)
                 .clickable { vm.drawerPick = true; vm.drawerOpen = true },
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(25.dp))
         }
     }
 }
@@ -285,7 +295,7 @@ fun TabPill(vm: MainVM, t: CarTheme, modifier: Modifier) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Tab.values().forEach { tb ->
+            Tab.values().filter { it != Tab.AJUSTES }.forEach { tb ->
                 val sel = vm.tab == tb
                 Row(
                     Modifier.fillMaxHeight().clip(CircleShape)
@@ -308,52 +318,23 @@ fun TabPill(vm: MainVM, t: CarTheme, modifier: Modifier) {
 @Composable
 fun BottomBar(vm: MainVM, t: CarTheme) {
     val ctx = LocalContext.current
-    val items = listOf(
-        Triple("Início", Icons.Filled.Home, Tab.INICIO),
-        Triple("Navegação", Icons.Filled.Navigation, Tab.NAV),
-        Triple("Aplicativos", Icons.Filled.Apps, null),
-        Triple("YouTube", Icons.Filled.PlayCircle, null),
-        Triple("Spotify", Icons.Filled.MusicNote, null),
-        Triple("Rádio", Icons.Filled.Radio, Tab.MIDIA),
-        Triple("Telefone", Icons.Filled.Phone, null),
-        Triple("OBD2", Icons.Filled.Speed, Tab.OBD)
-    )
-    Glass(t, Modifier.fillMaxWidth().height(66.dp), radius = 24.dp) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { index, item ->
-                val selected = item.third != null && vm.tab == item.third
-                val shortcutApp = when (index) {
-                    3 -> vm.apps.firstOrNull { it.pkg == "com.google.android.youtube" }
-                    4 -> vm.apps.firstOrNull { it.pkg == "com.spotify.music" }
-                    else -> null
-                }
-                Column(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(if (selected) t.accent.copy(alpha = 0.22f) else Color.Transparent)
-                        .clickable {
-                            when (index) {
-                                0 -> vm.tab = Tab.INICIO
-                                1 -> vm.tab = Tab.NAV
-                                2 -> { vm.drawerPick = false; vm.drawerOpen = true }
-                                3 -> vm.apps.firstOrNull { it.pkg == "com.google.android.youtube" }?.let { vm.launch(it.pkg) } ?: run { vm.drawerPick = false; vm.drawerOpen = true }
-                                4 -> vm.apps.firstOrNull { it.pkg == "com.spotify.music" }?.let { vm.launch(it.pkg) } ?: run { vm.drawerPick = false; vm.drawerOpen = true }
-                                5 -> vm.tab = Tab.MIDIA
-                                6 -> try { ctx.startActivity(Intent(Intent.ACTION_DIAL)) } catch (_: Exception) { }
-                                7 -> vm.tab = Tab.OBD
-                            }
-                        }
-                        .padding(horizontal = 3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    if (shortcutApp != null) Image(shortcutApp.icon, shortcutApp.label, Modifier.size(25.dp))
-                    else Icon(item.second, null, tint = if (selected) t.accent else t.text, modifier = Modifier.size(25.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Text(item.first, color = if (selected) t.accent else t.text, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+    val audio = remember(ctx) { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    Row(
+        Modifier.fillMaxWidth().height(68.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        // Dock de atalhos à esquerda, como na versão anterior.
+        Dock(vm, t, Modifier.weight(0.95f))
+        // Navegação central compacta: Início, Veículo, Navegação, Mídia e OBD.
+        TabPill(vm, t, Modifier.weight(1.45f))
+        RoundBtn(Icons.Filled.VolumeDown, t, 46.dp) {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
         }
+        RoundBtn(Icons.Filled.VolumeUp, t, 46.dp) {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+        }
+        RoundBtn(Icons.Filled.Palette, t, 46.dp, tint = t.accent) { vm.cycleTheme() }
     }
 }
 
@@ -568,14 +549,14 @@ fun MediaCard(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier) {
             }
             Icon(
                 Icons.Filled.SkipPrevious, null, tint = t.text,
-                modifier = Modifier.size(38.dp).clip(CircleShape).clickable { vm.prev() }.padding(5.dp)
+                modifier = Modifier.size(30.dp).clip(CircleShape).clickable { vm.prev() }.padding(5.dp)
             )
             Spacer(Modifier.width(4.dp))
             PlayBtn(m.playing, t, 48.dp) { vm.playPause() }
             Spacer(Modifier.width(4.dp))
             Icon(
                 Icons.Filled.SkipNext, null, tint = t.text,
-                modifier = Modifier.size(38.dp).clip(CircleShape).clickable { vm.next() }.padding(5.dp)
+                modifier = Modifier.size(30.dp).clip(CircleShape).clickable { vm.next() }.padding(5.dp)
             )
         }
     }
