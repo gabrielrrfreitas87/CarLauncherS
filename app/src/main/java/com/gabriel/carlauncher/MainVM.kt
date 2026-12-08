@@ -10,10 +10,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabriel.carlauncher.apps.AppItem
 import com.gabriel.carlauncher.apps.AppsRepo
+import com.gabriel.carlauncher.audio.EqManager
 import com.gabriel.carlauncher.media.MediaInfo
 import com.gabriel.carlauncher.media.MediaRepo
 import com.gabriel.carlauncher.obd.ObdManager
 import com.gabriel.carlauncher.obd.ObdState
+import com.gabriel.carlauncher.obd.Telemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -26,6 +28,8 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     private val sp = app.getSharedPreferences("car", Context.MODE_PRIVATE)
     val obd = ObdManager(app)
+    val telemetry = Telemetry(app, obd, viewModelScope)
+    val eq = EqManager(app)
     private val mediaRepo = MediaRepo(app)
     private val appsRepo = AppsRepo(app)
 
@@ -49,6 +53,16 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
     var photo by mutableStateOf(sp.getString("photo", null)); private set
 
+    // abertura (animação + voz)
+    var splashOn by mutableStateOf(sp.getBoolean("splash", true)); private set
+    var welcome by mutableStateOf(sp.getString("welcome", "Bem-vindo ao Banguela")!!); private set
+    var splashLogo by mutableStateOf(sp.getString("splashLogo", null)); private set
+    var welcomeAudio by mutableStateOf(sp.getString("welcomeAudio", null)); private set
+    var splashShowing by mutableStateOf(sp.getBoolean("splash", true))
+
+    // cor de destaque personalizada (0 = usar a do tema)
+    var accentArgb by mutableIntStateOf(sp.getInt("accent", 0)); private set
+
     // OBD
     var obdAddr by mutableStateOf(sp.getString("obdAddr", "")!!); private set
     var autoConnect by mutableStateOf(sp.getBoolean("auto", true)); private set
@@ -60,6 +74,11 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var ratios by mutableStateOf(sp.getString("ratios", "120,68,46,35,28")!!); private set
 
     // ---------- setters ----------
+    fun updateSplashOn(v: Boolean) { splashOn = v; sp.edit().putBoolean("splash", v).apply() }
+    fun updateWelcome(v: String) { welcome = v; sp.edit().putString("welcome", v).apply() }
+    fun updateSplashLogo(v: String?) { splashLogo = v; sp.edit().putString("splashLogo", v).apply() }
+    fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
+    fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent", v).apply() }
     fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme", i).apply() }
     fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
     fun toggleLightDark() {
@@ -128,6 +147,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         obd.stop()
+        eq.release()
         super.onCleared()
     }
 }

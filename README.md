@@ -46,3 +46,9 @@ Launcher Android para central multimídia de carro: painel de status, gauges, m�
 - Orientação travada em paisagem (central). Para mudar, edite `screenOrientation` no `AndroidManifest.xml`.
 
 > Este projeto foi escrito sem acesso a um ambiente Android, então **não foi compilado nem testado em aparelho**. Se o build acusar algum erro, mande a mensagem que eu corrijo.
+
+## Novidades
+- **Abertura**: animação + voz "Bem-vindo ao Banguela" (Ajustes → Abertura; escolha sua logo e/ou áudio).
+- **Aba Som**: equalizador integrado (presets, graves, loudness).
+- **Aba OBD2**: Cockpit, Viagem, Análise, Saúde, Scanner, Telemetria e Conexão (substitui Painel/Diagnóstico).
+- **Cor de destaque**: Ajustes → Cor de destaque; vale para o launcher e para a aba OBD2.

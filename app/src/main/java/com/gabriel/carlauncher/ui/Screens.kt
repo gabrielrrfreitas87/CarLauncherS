@@ -111,12 +111,16 @@ fun Context.openSettings(action: String) {
 
 @Composable
 fun CarApp(vm: MainVM) {
-    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)]
+    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
     BackHandler(enabled = vm.drawerOpen || vm.tab != Tab.VEICULO) {
         if (vm.drawerOpen) vm.drawerOpen = false else vm.tab = Tab.VEICULO
+    }
+    BackHandler(enabled = vm.splashShowing) {
+        Welcome.stop()
+        vm.splashShowing = false
     }
 
     MaterialTheme(
@@ -133,9 +137,9 @@ fun CarApp(vm: MainVM) {
                     when (vm.tab) {
                         Tab.VEICULO -> VehicleScreen(vm, t, obd, media)
                         Tab.NAV -> NavScreen(vm, t, obd)
-                        Tab.PAINEL -> PanelScreen(t, obd)
                         Tab.MIDIA -> MediaScreen(vm, t, media)
-                        Tab.DIAG -> DiagScreen(vm, t, obd)
+                        Tab.SOM -> EqScreen(vm, t)
+                        Tab.OBD -> ObdHubScreen(vm, t, obd)
                         Tab.AJUSTES -> SettingsScreen(vm, t, obd)
                     }
                 }
@@ -143,6 +147,7 @@ fun CarApp(vm: MainVM) {
                 BottomBar(vm, t)
             }
             if (vm.drawerOpen) Drawer(vm, t)
+            if (vm.splashShowing) SplashScreen(vm)
         }
     }
 }
@@ -661,7 +666,7 @@ fun MediaScreen(vm: MainVM, t: CarTheme, m: MediaInfo) {
 
 // ---------------------------------------------------------------- Diagnóstico
 
-private val DtcInfo = mapOf(
+val DtcInfo = mapOf(
     "P0100" to "Circuito do medidor de fluxo de ar (MAF)",
     "P0101" to "Medidor de fluxo de ar (MAF) fora da faixa",
     "P0105" to "Circuito do sensor de pressão do coletor (MAP)",

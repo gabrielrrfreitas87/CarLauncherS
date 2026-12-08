@@ -1,6 +1,7 @@
 package com.gabriel.carlauncher.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 data class CarTheme(
     val name: String,
@@ -71,3 +72,11 @@ val CarColors = listOf(
     "Azul" to Color(0xFF1E4FA8),
     "Verde" to Color(0xFF1F6B45)
 )
+
+/** Troca a cor de destaque do tema pela escolhida pelo usuário (0 = manter a do tema). */
+fun CarTheme.withAccent(argb: Int): CarTheme =
+    if (argb == 0) this
+    else {
+        val c = Color(argb)
+        copy(accent = c, accent2 = lerp(c, Color.White, 0.35f))
+    }

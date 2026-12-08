@@ -5,6 +5,16 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,6 +73,27 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
         }
     }
 
+    val pickLogo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            vm.updateSplashLogo(uri.toString())
+        }
+    }
+    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            vm.updateWelcomeAudio(uri.toString())
+        }
+    }
+    var hue by remember { mutableFloatStateOf(200f) }
+    val swatches = listOf(0xFF38BDF8, 0xFF22D3EE, 0xFF34D399, 0xFFA3E635, 0xFFFBBF24, 0xFFFB923C, 0xFFF43F5E, 0xFFC084FC)
+
     Glass(t, Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
@@ -72,6 +103,44 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Themes.forEachIndexed { i, th -> Chip(th.name, vm.themeIdx == i, t) { vm.setTheme(i) } }
             }
+
+            Section("Cor de destaque (vale para o launcher e para a aba OBD2)", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                swatches.forEach { c ->
+                    val argb = c.toInt()
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(Color(argb))
+                            .border(if (vm.accentArgb == argb) 3.dp else 0.dp, Color.White, CircleShape)
+                            .clickable { vm.updateAccent(argb) }
+                    )
+                }
+                OutlinedButton(onClick = { vm.updateAccent(0) }) { Text("Padrão do tema") }
+            }
+            Text("Ou escolha qualquer cor deslizando:", color = t.sub, fontSize = 13.sp)
+            Slider(
+                value = hue, onValueChange = {
+                    hue = it
+                    vm.updateAccent(android.graphics.Color.HSVToColor(floatArrayOf(it, 0.75f, 1f)))
+                }, valueRange = 0f..360f
+            )
+
+            Section("Abertura (animação e voz)", t)
+            SwitchRow("Mostrar animação ao abrir", vm.splashOn, t) { vm.updateSplashOn(it) }
+            OutlinedTextField(
+                value = vm.welcome, onValueChange = { vm.updateWelcome(it.take(40)) },
+                label = { Text("Frase de boas-vindas") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { pickLogo.launch(arrayOf("image/*")) }) { Text("Escolher logo (Chevrolet)") }
+                if (vm.splashLogo != null) OutlinedButton(onClick = { vm.updateSplashLogo(null) }) { Text("Remover logo") }
+                Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Escolher áudio da voz") }
+                if (vm.welcomeAudio != null) OutlinedButton(onClick = { vm.updateWelcomeAudio(null) }) { Text("Usar voz do Android") }
+                OutlinedButton(onClick = { vm.splashShowing = true }) { Text("Testar abertura") }
+            }
+            Text(
+                "Sem áudio escolhido, a frase é falada pela voz do Android em português (precisa do Google Text-to-Speech).",
+                color = t.sub, fontSize = 12.sp
+            )
 
             Section("Seu carro", t)
             OutlinedTextField(
