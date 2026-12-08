@@ -6,7 +6,6 @@ import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.view.MotionEvent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Text
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
@@ -17,6 +16,7 @@ import com.gabriel.carlauncher.MainVM
 import com.gabriel.carlauncher.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -208,7 +208,7 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
     }
 }
 
-/** Carro 3D (Celta) girando; arraste para girar à mão. Botões acendem faróis e lanternas. */
+/** Celta 3D: arraste para girar; toque na dianteira/traseira para alternar a iluminação visual. */
 @Composable
 fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -227,46 +227,49 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
         onDispose { ref[0]?.onPause() }
     }
 
-    Box(modifier) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { c ->
-                GLSurfaceView(c).apply {
-                    setEGLContextClientVersion(3)
-                    setEGLConfigChooser(8, 8, 8, 8, 16, 0)
-                    this.holder.setFormat(PixelFormat.OPAQUE)
-                    setRenderer(renderer)
-                    var lastX = 0f
-                    setOnTouchListener { v, e ->
-                        when (e.actionMasked) {
-                            MotionEvent.ACTION_DOWN -> {
-                                lastX = e.x
-                                renderer.spin = false
-                            }
-                            MotionEvent.ACTION_MOVE -> {
+    AndroidView(
+        modifier = modifier,
+        factory = { c ->
+            GLSurfaceView(c).apply {
+                setEGLContextClientVersion(3)
+                setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+                holder.setFormat(PixelFormat.OPAQUE)
+                setRenderer(renderer)
+                var downX = 0f
+                var downY = 0f
+                var lastX = 0f
+                var dragged = false
+                setOnTouchListener { v, e ->
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            downX = e.x; downY = e.y; lastX = e.x; dragged = false
+                            renderer.spin = false
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            if (kotlin.math.abs(e.x - downX) > 10f || kotlin.math.abs(e.y - downY) > 10f) dragged = true
+                            if (dragged) {
                                 renderer.yaw += (e.x - lastX) * 0.4f
                                 lastX = e.x
                             }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                v.postDelayed({ renderer.spin = true }, 3000)
-                            }
                         }
-                        true
+                        MotionEvent.ACTION_UP -> {
+                            if (!dragged) {
+                                // Toque no lado esquerdo: faróis dianteiros. Lado direito: lanternas traseiras.
+                                if (e.x < width * 0.48f) head = !head else tail = !tail
+                                v.performClick()
+                            }
+                            v.postDelayed({ renderer.spin = true }, if (dragged) 2200L else 500L)
+                        }
+                        MotionEvent.ACTION_CANCEL -> v.postDelayed({ renderer.spin = true }, 500L)
                     }
-                }.also { ref[0] = it }
-            }
-        )
-        Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Chip("Faróis", head, t) { head = !head }
-            Chip("Lanternas", tail, t) { tail = !tail }
+                    true
+                }
+            }.also { ref[0] = it }
         }
-    }
+    )
 }
 
-/** Painel do carro: foto ou 3D, com botões para alternar. */
+/** Painel do carro: visual limpo com identificação Banguela; modo de exibição fica nos ajustes. */
 @Composable
 fun CarPanel(vm: MainVM, t: CarTheme, modifier: Modifier = Modifier, showSpeed: Boolean = false, speed: Int? = null) {
     val ctx = LocalContext.current
@@ -278,15 +281,9 @@ fun CarPanel(vm: MainVM, t: CarTheme, modifier: Modifier = Modifier, showSpeed: 
         Box(Modifier.fillMaxSize().padding(6.dp)) {
             if (vm.car3d) Car3dView(t, Modifier.fillMaxSize())
             else CarStage(t, vm.carColor, photoBmp ?: defaultCar, Modifier.fillMaxSize())
-            Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("Foto", !vm.car3d, t) { vm.updateCar3d(false) }
-                Chip("3D", vm.car3d, t) { vm.updateCar3d(true) }
-            }
-            if (showSpeed) {
-                Text(
-                    (speed?.toString() ?: "--") + " km/h", color = t.text, fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
-                )
+            Column(Modifier.align(Alignment.TopStart).padding(start = 22.dp, top = 18.dp)) {
+                Text("CELTA", color = t.text, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("Banguela", color = t.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
             }
         }
     }

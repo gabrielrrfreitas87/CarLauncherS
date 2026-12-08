@@ -46,10 +46,16 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeviceThermostat
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
@@ -219,18 +225,16 @@ fun TempChip(t: CarTheme, o: ObdState) {
 @Composable
 fun TopBar(vm: MainVM, t: CarTheme, o: ObdState) {
     val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
         Clock(t)
         Spacer(Modifier.weight(1f))
-        TempChip(t, o)
-        Spacer(Modifier.weight(1f))
-        RoundBtn(Icons.Filled.Wifi, t, 44.dp) { ctx.openSettings(Settings.ACTION_WIFI_SETTINGS) }
-        Spacer(Modifier.width(8.dp))
-        RoundBtn(Icons.Filled.Bluetooth, t, 44.dp) { ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
-        Spacer(Modifier.width(8.dp))
-        RoundBtn(Icons.Filled.DarkMode, t, 44.dp) { vm.toggleLightDark() }
-        Spacer(Modifier.width(8.dp))
-        RoundBtn(Icons.Filled.SettingsIcon, t, 44.dp, tint = t.accent) { vm.tab = Tab.AJUSTES }
+        RoundBtn(Icons.Filled.Wifi, t, 46.dp) { ctx.openSettings(Settings.ACTION_WIFI_SETTINGS) }
+        Spacer(Modifier.width(10.dp))
+        RoundBtn(Icons.Filled.Bluetooth, t, 46.dp) { ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
+        Spacer(Modifier.width(10.dp))
+        RoundBtn(Icons.Filled.DarkMode, t, 46.dp) { vm.toggleLightDark() }
+        Spacer(Modifier.width(10.dp))
+        RoundBtn(Icons.Filled.SettingsIcon, t, 46.dp, tint = t.accent) { vm.tab = Tab.AJUSTES }
     }
 }
 
@@ -304,20 +308,52 @@ fun TabPill(vm: MainVM, t: CarTheme, modifier: Modifier) {
 @Composable
 fun BottomBar(vm: MainVM, t: CarTheme) {
     val ctx = LocalContext.current
-    fun vol(dir: Int) {
-        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI)
-    }
-    Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-        Dock(vm, t, Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        TabPill(vm, t, Modifier.weight(1.3f))
-        Spacer(Modifier.width(12.dp))
-        RoundBtn(Icons.Filled.VolumeDown, t, 48.dp) { vol(AudioManager.ADJUST_LOWER) }
-        Spacer(Modifier.width(6.dp))
-        RoundBtn(Icons.Filled.VolumeUp, t, 48.dp) { vol(AudioManager.ADJUST_RAISE) }
-        Spacer(Modifier.width(6.dp))
-        RoundBtn(Icons.Filled.Palette, t, 48.dp) { vm.cycleTheme() }
+    val items = listOf(
+        Triple("Início", Icons.Filled.Home, Tab.INICIO),
+        Triple("Navegação", Icons.Filled.Navigation, Tab.NAV),
+        Triple("Aplicativos", Icons.Filled.Apps, null),
+        Triple("YouTube", Icons.Filled.PlayCircle, null),
+        Triple("Spotify", Icons.Filled.MusicNote, null),
+        Triple("Rádio", Icons.Filled.Radio, Tab.MIDIA),
+        Triple("Telefone", Icons.Filled.Phone, null),
+        Triple("OBD2", Icons.Filled.Speed, Tab.OBD)
+    )
+    Glass(t, Modifier.fillMaxWidth().height(66.dp), radius = 24.dp) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            items.forEachIndexed { index, item ->
+                val selected = item.third != null && vm.tab == item.third
+                val shortcutApp = when (index) {
+                    3 -> vm.apps.firstOrNull { it.pkg == "com.google.android.youtube" }
+                    4 -> vm.apps.firstOrNull { it.pkg == "com.spotify.music" }
+                    else -> null
+                }
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) t.accent.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable {
+                            when (index) {
+                                0 -> vm.tab = Tab.INICIO
+                                1 -> vm.tab = Tab.NAV
+                                2 -> { vm.drawerPick = false; vm.drawerOpen = true }
+                                3 -> vm.apps.firstOrNull { it.pkg == "com.google.android.youtube" }?.let { vm.launch(it.pkg) } ?: run { vm.drawerPick = false; vm.drawerOpen = true }
+                                4 -> vm.apps.firstOrNull { it.pkg == "com.spotify.music" }?.let { vm.launch(it.pkg) } ?: run { vm.drawerPick = false; vm.drawerOpen = true }
+                                5 -> vm.tab = Tab.MIDIA
+                                6 -> try { ctx.startActivity(Intent(Intent.ACTION_DIAL)) } catch (_: Exception) { }
+                                7 -> vm.tab = Tab.OBD
+                            }
+                        }
+                        .padding(horizontal = 3.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    if (shortcutApp != null) Image(shortcutApp.icon, shortcutApp.label, Modifier.size(25.dp))
+                    else Icon(item.second, null, tint = if (selected) t.accent else t.text, modifier = Modifier.size(25.dp))
+                    Spacer(Modifier.height(2.dp))
+                    Text(item.first, color = if (selected) t.accent else t.text, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
     }
 }
 

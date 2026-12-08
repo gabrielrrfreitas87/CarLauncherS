@@ -63,11 +63,11 @@ val Themes = listOf(
         Color(0x26FFFFFF), Color(0xFFEF4444), false
     ),
     CarTheme(
-        "Banguela", Color(0xFF16120B), Color(0xFF050505),
-        Color(0x14FFFFFF), Color(0x4DD4A24A),
-        Color(0xFFF5F1E8), Color(0xFFB5AA95),
-        Color(0xFFE8B04A), Color(0xFFFFD98A),
-        Color(0x26FFFFFF), Color(0xFFEF4444), false
+        "Banguela", Color(0xFF07142B), Color(0xFF02050D),
+        Color(0x1A142A4A), Color(0x663B82F6),
+        Color(0xFFF4F7FC), Color(0xFFA8B8D4),
+        Color(0xFF079BFF), Color(0xFF62C8FF),
+        Color(0x332A70C8), Color(0xFFFF5964), false
     )
 )
 
