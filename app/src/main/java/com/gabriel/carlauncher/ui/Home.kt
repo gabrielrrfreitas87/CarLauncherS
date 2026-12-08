@@ -28,6 +28,8 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material.icons.filled.Speed
@@ -158,13 +160,13 @@ private fun PremiumMediaPanel(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: M
             Box(Modifier.fillMaxWidth().height(1.dp).background(t.cardBorder))
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 androidx.compose.material3.IconButton(onClick = { vm.prev() }, modifier = Modifier.size(58.dp)) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.SkipPrevious, null, tint = t.text, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Filled.SkipPrevious, null, tint = t.text, modifier = Modifier.size(30.dp))
                 }
                 Spacer(Modifier.width(14.dp))
                 PlayBtn(m.playing, t, 72.dp) { vm.playPause() }
                 Spacer(Modifier.width(14.dp))
                 androidx.compose.material3.IconButton(onClick = { vm.next() }, modifier = Modifier.size(58.dp)) {
-                    Icon(androidx.compose.material.icons.Icons.Filled.SkipNext, null, tint = t.text, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Filled.SkipNext, null, tint = t.text, modifier = Modifier.size(30.dp))
                 }
             }
         }

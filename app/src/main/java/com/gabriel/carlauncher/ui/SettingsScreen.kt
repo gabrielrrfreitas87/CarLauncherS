@@ -73,24 +73,6 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
         }
     }
 
-    val pickLogo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-            }
-            vm.updateSplashLogo(uri.toString())
-        }
-    }
-    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-            }
-            vm.updateWelcomeAudio(uri.toString())
-        }
-    }
     var hue by remember { mutableFloatStateOf(200f) }
     val swatches = listOf(0xFFE8B04A, 0xFF38BDF8, 0xFF22D3EE, 0xFF34D399, 0xFFA3E635, 0xFFFBBF24, 0xFFFB923C, 0xFFF43F5E, 0xFFC084FC)
 
@@ -132,21 +114,13 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 Fonts.forEachIndexed { i, (name, _) -> Chip(name, vm.font == i, t) { vm.updateFont(i) } }
             }
 
-            Section("Abertura (animação e voz)", t)
-            SwitchRow("Mostrar animação ao abrir", vm.splashOn, t) { vm.updateSplashOn(it) }
-            OutlinedTextField(
-                value = vm.welcome, onValueChange = { vm.updateWelcome(it.take(40)) },
-                label = { Text("Frase de boas-vindas") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
+            Section("Vídeo de inicialização", t)
+            SwitchRow("Reproduzir vídeo ao abrir a launcher", vm.splashOn, t) { vm.updateSplashOn(it) }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { pickLogo.launch(arrayOf("image/*")) }) { Text("Escolher logo (Chevrolet)") }
-                if (vm.splashLogo != null) OutlinedButton(onClick = { vm.updateSplashLogo(null) }) { Text("Remover logo") }
-                Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Escolher áudio da voz") }
-                if (vm.welcomeAudio != null) OutlinedButton(onClick = { vm.updateWelcomeAudio(null) }) { Text("Usar voz do Android") }
-                OutlinedButton(onClick = { vm.splashShowing = true }) { Text("Testar abertura") }
+                OutlinedButton(onClick = { vm.splashShowing = true }) { Text("Testar vídeo de abertura") }
             }
             Text(
-                "Sem áudio escolhido, a frase é falada pela voz do Android em português (precisa do Google Text-to-Speech).",
+                "O vídeo Banguela é reproduzido uma vez, com áudio original. Toque na tela para pular.",
                 color = t.sub, fontSize = 12.sp
             )
 

@@ -51,7 +51,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
     var photo by mutableStateOf(sp.getString("photo", null)); private set
 
-    // abertura (animação + voz)
+    // abertura (vídeo de inicialização)
     var splashOn by mutableStateOf(sp.getBoolean("splash", true)); private set
     var welcome by mutableStateOf(sp.getString("welcome", "Bem-vindo ao Banguela")!!); private set
     var splashLogo by mutableStateOf(sp.getString("splashLogo", null)); private set
