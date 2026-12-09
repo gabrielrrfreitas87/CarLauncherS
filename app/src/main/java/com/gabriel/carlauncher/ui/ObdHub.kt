@@ -209,107 +209,83 @@ private fun RowScope.MetricCard(label: String, value: String, unit: String, frac
 private fun RpmDial(
     t: CarTheme, o: ObdState, lph: Float?, tripKml: Float?, startKml: Float?, modifier: Modifier
 ) {
-    val frac by animateFloatAsState(((o.rpm ?: 0) / 8000f).coerceIn(0f, 1f), tween(250), label = "rpm")
-    val paint = remember {
-        android.graphics.Paint().apply {
-            isAntiAlias = true
-            textAlign = android.graphics.Paint.Align.CENTER
-            isFakeBoldText = true
+    val rpm = o.rpm
+    val rpmFraction = ((rpm ?: 0).toFloat() / 8000f).coerceIn(0f, 1f)
+    val rpmColor = if (rpm != null && rpm >= 6500) WarnColor else t.accent
+    Panel(t, modifier, glow = true) {
+        Column(
+            Modifier.fillMaxSize().padding(20.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Cap("VELOCIDADE DO VEÍCULO", t, color = t.accent)
+                    Text("DADOS AO VIVO", color = t.sub, fontSize = 10.sp, letterSpacing = 2.sp)
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(30.dp))
+                        .background(if (o.connected && !o.demo) t.accent.copy(alpha = .16f) else WarnColor.copy(alpha = .12f))
+                        .padding(horizontal = 11.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        if (o.demo) "DEMO" else if (o.connected) "ONLINE" else "OFFLINE",
+                        color = if (o.connected && !o.demo) t.accent else WarnColor,
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text(o.speed?.toString() ?: "--", color = t.text, fontSize = 76.sp, fontWeight = FontWeight.Light, lineHeight = 78.sp)
+                Text("km/h", color = t.accent, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp, bottom = 12.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Cap("ROTAÇÃO DO MOTOR", t)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(rpm?.toString() ?: "----", color = if (rpm != null && rpm >= 6500) WarnColor else t.text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Text(" rpm", color = t.sub, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(13.dp).clip(RoundedCornerShape(8.dp)).background(t.track)) {
+                    Box(
+                        Modifier.fillMaxWidth(rpmFraction).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                            .background(Brush.horizontalGradient(listOf(t.accent, rpmColor)))
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("0", color = t.sub, fontSize = 9.sp)
+                    Text("4.000", color = t.sub, fontSize = 9.sp)
+                    Text("8.000 rpm", color = t.sub, fontSize = 9.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CockpitStat("CONSUMO", fmtVal(lph, 1), "L/h", t, Modifier.weight(1f))
+                CockpitStat("MÉDIA VIAGEM", fmtVal(tripKml, 1), "km/l", t, Modifier.weight(1f))
+                CockpitStat("DESDE PARTIDA", fmtVal(startKml, 1), "km/l", t, Modifier.weight(1f))
+            }
+            if (o.mil == true) {
+                Text(
+                    "ATENÇÃO · LUZ DE INJEÇÃO ACESA" + if (o.demo) " · SIMULAÇÃO" else "",
+                    color = WarnColor, fontSize = 11.sp, letterSpacing = 1.sp,
+                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(WarnColor.copy(alpha = .10f)).padding(10.dp)
+                )
+            }
         }
     }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val s = minOf(maxWidth, maxHeight)
-        val sv = s.value
-        Box(Modifier.size(s), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val m = size.minDimension
-                val stroke = m * 0.05f
-                val tickOuter = m / 2f - 2.dp.toPx()
-                val majLen = m * 0.05f
-                val minLen = m * 0.025f
-                val arcR = tickOuter - majLen - stroke / 2f - 6.dp.toPx()
-                val numR = arcR - stroke / 2f - m * 0.045f
-                val c = Offset(size.width / 2f, size.height / 2f)
-                val tl = Offset(c.x - arcR, c.y - arcR)
-                val sz = Size(arcR * 2f, arcR * 2f)
+}
 
-                drawArc(t.track, 135f, 270f, false, tl, sz, style = Stroke(stroke, cap = StrokeCap.Round))
-                drawArc(
-                    t.danger.copy(alpha = 0.5f), 135f + 270f * 7f / 8f, 270f / 8f, false, tl, sz,
-                    style = Stroke(stroke, cap = StrokeCap.Butt)
-                )
-                if (frac > 0.003f) {
-                    drawArc(
-                        t.accent.copy(alpha = 0.25f), 135f, 270f * frac, false, tl, sz,
-                        style = Stroke(stroke * 1.7f, cap = StrokeCap.Round)
-                    )
-                    drawArc(
-                        if (frac > 7f / 8f) t.danger else t.accent, 135f, 270f * frac, false, tl, sz,
-                        style = Stroke(stroke, cap = StrokeCap.Round)
-                    )
-                }
-                for (i in 0..32) {
-                    val major = i % 4 == 0
-                    val ang = Math.toRadians(135.0 + 270.0 * i / 32.0)
-                    val r1 = tickOuter - (if (major) majLen else minLen)
-                    val col = if (i >= 28) t.danger else t.sub
-                    drawLine(
-                        col.copy(alpha = if (major) 0.95f else 0.5f),
-                        Offset(c.x + cos(ang).toFloat() * r1, c.y + sin(ang).toFloat() * r1),
-                        Offset(c.x + cos(ang).toFloat() * tickOuter, c.y + sin(ang).toFloat() * tickOuter),
-                        strokeWidth = if (major) 2.5.dp.toPx() else 1.5.dp.toPx()
-                    )
-                }
-                paint.textSize = m * 0.05f
-                for (k in 0..8) {
-                    val ang = Math.toRadians(135.0 + 270.0 * k / 8.0)
-                    paint.color = (if (k >= 7) t.danger else t.text).toArgb()
-                    drawContext.canvas.nativeCanvas.drawText(
-                        k.toString(),
-                        c.x + cos(ang).toFloat() * numR,
-                        c.y + sin(ang).toFloat() * numR + paint.textSize / 3f,
-                        paint
-                    )
-                }
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Cap("Velocidade", t)
-                Text(
-                    o.speed?.toString() ?: "--", color = t.text,
-                    fontSize = (sv * 0.26f).sp, fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "KM/H", color = t.accent, fontSize = (sv * 0.05f).sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 3.sp
-                )
-                Spacer(Modifier.height((sv * 0.03f).dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        o.rpm?.toString() ?: "--", color = t.text,
-                        fontSize = (sv * 0.075f).sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(" RPM", color = t.sub, fontSize = (sv * 0.04f).sp, modifier = Modifier.padding(bottom = 3.dp))
-                }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        fmtVal(lph, 1), color = t.accent,
-                        fontSize = (sv * 0.06f).sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(" L/H", color = t.sub, fontSize = (sv * 0.035f).sp, modifier = Modifier.padding(bottom = 2.dp))
-                }
-                Text(
-                    "média ${fmtVal(tripKml, 1)} · partida ${fmtVal(startKml, 1)} km/l",
-                    color = t.sub, fontSize = (sv * 0.034f).sp
-                )
-                if (o.mil == true) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "LUZ DE INJEÇÃO ACESA" + if (o.demo) " (SIMULAÇÃO)" else "",
-                        color = WarnColor, fontSize = 11.sp, letterSpacing = 1.5.sp,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-                    )
-                }
-            }
+@Composable
+private fun CockpitStat(label: String, value: String, unit: String, t: CarTheme, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).background(t.track).padding(10.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(label, color = t.sub, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(value, color = t.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.width(3.dp))
+            Text(unit, color = t.accent, fontSize = 10.sp, modifier = Modifier.padding(bottom = 3.dp))
         }
     }
 }
