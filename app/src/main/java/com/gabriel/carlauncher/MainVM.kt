@@ -46,10 +46,12 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     ); private set
 
     // aparência
-    var themeIdx by mutableIntStateOf(sp.getInt("theme", 0).coerceIn(0, com.gabriel.carlauncher.ui.Themes.lastIndex)); private set
+    var themeIdx by mutableIntStateOf(sp.getInt("theme_v2", 7)); private set
     var brand by mutableStateOf(sp.getString("brand", "CELTA")!!); private set
+    var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
+    var photo by mutableStateOf(sp.getString("photo", null)); private set
 
-    // abertura (vídeo de inicialização)
+    // abertura (animação + voz)
     var splashOn by mutableStateOf(sp.getBoolean("splash", true)); private set
     var welcome by mutableStateOf(sp.getString("welcome", "Bem-vindo ao Banguela")!!); private set
     var splashLogo by mutableStateOf(sp.getString("splashLogo", null)); private set
@@ -57,21 +59,18 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var splashShowing by mutableStateOf(sp.getBoolean("splash", true))
 
     // cor de destaque personalizada (0 = usar a do tema)
-    var accentArgb by mutableIntStateOf(sp.getInt("accent", 0)); private set
-    var accent2Argb by mutableIntStateOf(sp.getInt("accent2", 0)); private set
-    var texture by mutableStateOf(sp.getString("texture", "theme")!!); private set
-    var gradientEnabled by mutableStateOf(sp.getBoolean("gradient", true)); private set
-    var layoutOverride by mutableIntStateOf(sp.getInt("layoutOverride", -1)); private set
+    var accentArgb by mutableIntStateOf(sp.getInt("accent_v2", 0)); private set
 
+    var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
     var shortcuts by mutableStateOf(
-        sp.getString("shortcuts", "tab:MIDIA,tab:NAV,act:phone,tab:OBD")!!.split(",")
+        sp.getString("shortcuts_v2", "tab:NAV,tab:OBD,tab:VEICULO,act:apps,tab:AJUSTES")!!.split(",")
     ); private set
     var font by mutableIntStateOf(sp.getInt("font", 0)); private set
 
     // OBD
     var obdAddr by mutableStateOf(sp.getString("obdAddr", "")!!); private set
     var autoConnect by mutableStateOf(sp.getBoolean("auto", true)); private set
-    var demo by mutableStateOf(sp.getBoolean("demo", true)); private set
+    var demo by mutableStateOf(false); private set
 
     // dados do veículo (texto, para os campos de edição)
     var tank by mutableStateOf(sp.getString("tank", "47")!!); private set
@@ -83,26 +82,22 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateWelcome(v: String) { welcome = v; sp.edit().putString("welcome", v).apply() }
     fun updateSplashLogo(v: String?) { splashLogo = v; sp.edit().putString("splashLogo", v).apply() }
     fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
-    fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent", v).apply() }
-    fun updateAccent2(v: Int) { accent2Argb = v; sp.edit().putInt("accent2", v).apply() }
-    fun updateTexture(v: String) { texture = v; sp.edit().putString("texture", v).apply() }
-    fun updateGradient(v: Boolean) { gradientEnabled = v; sp.edit().putBoolean("gradient", v).apply() }
-    fun updateLayout(v: Int) { layoutOverride = v; sp.edit().putInt("layoutOverride", v).apply() }
-    fun resetAppearance() {
-        updateAccent(0); updateAccent2(0); updateTexture("theme"); updateGradient(true); updateLayout(-1); updateFont(0)
-    }
+    fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent_v2", v).apply() }
+    fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
     fun updateShortcut(i: Int, id: String) {
         shortcuts = shortcuts.toMutableList().also { if (i in it.indices) it[i] = id }
-        sp.edit().putString("shortcuts", shortcuts.joinToString(",")).apply()
+        sp.edit().putString("shortcuts_v2", shortcuts.joinToString(",")).apply()
     }
     fun updateFont(i: Int) { font = i; sp.edit().putInt("font", i).apply() }
-    fun setTheme(i: Int) { themeIdx = i.coerceIn(0, com.gabriel.carlauncher.ui.Themes.lastIndex); sp.edit().putInt("theme", themeIdx).apply() }
+    fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme_v2", i).apply() }
     fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
     fun toggleLightDark() {
         val light = com.gabriel.carlauncher.ui.Themes[themeIdx].light
-        setTheme(if (light) 0 else 1)
+        setTheme(if (light) 7 else 0)
     }
     fun updateBrand(v: String) { brand = v; sp.edit().putString("brand", v).apply() }
+    fun updateCarColor(i: Int) { carColor = i; sp.edit().putInt("carColor", i).apply() }
+    fun updatePhoto(v: String?) { photo = v; sp.edit().putString("photo", v).apply() }
     fun updateObdAddr(v: String) { obdAddr = v; sp.edit().putString("obdAddr", v).apply() }
     fun setAuto(v: Boolean) { autoConnect = v; sp.edit().putBoolean("auto", v).apply() }
     fun updateDemo(v: Boolean) { demo = v; sp.edit().putBoolean("demo", v).apply(); applyObd() }

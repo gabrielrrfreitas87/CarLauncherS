@@ -212,10 +212,6 @@ fun ConnectionSection(vm: MainVM, t: CarTheme, o: ObdState) {
                     Text("Conectar automaticamente ao abrir", color = t.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Switch(checked = vm.autoConnect, onCheckedChange = { vm.setAuto(it) })
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Modo demonstração (dados simulados)", color = t.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = vm.demo, onCheckedChange = { vm.updateDemo(it) })
-                }
             }
         }
         Panel(t, Modifier.weight(1f).fillMaxHeight()) {

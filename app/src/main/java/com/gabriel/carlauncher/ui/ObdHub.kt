@@ -64,7 +64,7 @@ private val HubSections = listOf(
 fun ObdHubScreen(vm: MainVM, t: CarTheme, o: ObdState) {
     var section by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
-        HubHeader(t, o) { section = 6 }
+        HubHeader(vm, t, o) { section = 6 }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(
@@ -91,8 +91,10 @@ fun ObdHubScreen(vm: MainVM, t: CarTheme, o: ObdState) {
 }
 
 @Composable
-private fun HubHeader(t: CarTheme, o: ObdState, onConnect: () -> Unit) {
+private fun HubHeader(vm: MainVM, t: CarTheme, o: ObdState, onConnect: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+        RoundBtn(androidx.compose.material.icons.Icons.Filled.ArrowBack, t, 44.dp) { vm.tab = com.gabriel.carlauncher.Tab.INICIO }
+        Spacer(Modifier.width(12.dp))
         Column {
             Text("OBD2", color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
             Cap("Leitura do veículo", t)

@@ -14,6 +14,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -46,16 +48,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeviceThermostat
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.material.icons.filled.VolumeUp
@@ -89,7 +85,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -118,92 +113,78 @@ fun Context.openSettings(action: String) {
 
 @Composable
 fun CarApp(vm: MainVM) {
-    val baseTheme = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
-    val t = if (vm.accent2Argb != 0) baseTheme.copy(accent2 = Color(vm.accent2Argb)) else baseTheme
+    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
     BackHandler(enabled = vm.drawerOpen || vm.tab != Tab.INICIO) {
         if (vm.drawerOpen) vm.drawerOpen = false else vm.tab = Tab.INICIO
     }
-    // O boot não pode ser pulado pelo botão voltar: aguarda o vídeo terminar.
-    BackHandler(enabled = vm.splashShowing) { }
+    BackHandler(enabled = vm.splashShowing) {
+        Welcome.stop()
+        vm.splashShowing = false
+    }
 
     MaterialTheme(
         colorScheme = if (t.light) lightColorScheme(primary = t.accent) else darkColorScheme(primary = t.accent)
     ) {
-      androidx.compose.material3.ProvideTextStyle(
-        androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
-      ) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(if (vm.gradientEnabled) listOf(t.bgTop, t.bgBottom) else listOf(t.bgTop, t.bgTop)))) {
-            val activeTexture = if (vm.texture == "theme") t.texture else vm.texture
-            if (activeTexture == "carbon") {
-                Image(
-                    painter = painterResource(R.drawable.carbon_fiber),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    alpha = if (t.light) 0.10f else 0.22f
-                )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop.copy(alpha = .72f), t.bgBottom.copy(alpha = .94f)))))
-            } else {
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
+        ) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
                 Backdrop(t)
-                when (activeTexture) {
-                    "brushed" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .055f), Color.Transparent, Color.Black.copy(alpha = .12f)))))
-                    "matte" -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (t.light) .035f else .12f)))
-                }
-            }
-            Column(
-                Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 10.dp)
-            ) {
-                TopBar(vm, t, obd)
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when (vm.tab) {
-                        Tab.INICIO -> HomeScreen(vm, t, obd, media)
-                        Tab.VEICULO -> VehicleScreen(vm, t, obd, media)
-                        Tab.NAV -> NavScreen(vm, t, obd)
-                        Tab.MIDIA -> MediaScreen(vm, t, media)
-                        Tab.OBD -> ObdHubScreen(vm, t, obd)
-                        Tab.AJUSTES -> SettingsScreen(vm, t, obd)
+                Column(
+                    Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 12.dp)
+                ) {
+                    if (vm.tab == Tab.INICIO) {
+                        HomeScreen(vm, t, obd, media)
+                    } else {
+                        if (vm.tab != Tab.OBD) {
+                            SubHeader(vm, t)
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            when (vm.tab) {
+                                Tab.VEICULO -> VehicleScreen(vm, t, obd)
+                                Tab.NAV -> NavScreen(vm, t, obd)
+                                Tab.OBD -> ObdHubScreen(vm, t, obd)
+                                Tab.AJUSTES -> SettingsScreen(vm, t, obd)
+                                else -> {}
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                BottomBar(vm, t)
+                if (vm.drawerOpen) Drawer(vm, t)
+                if (vm.splashShowing) SplashScreen(vm)
             }
-            if (vm.drawerOpen) Drawer(vm, t)
-            if (vm.splashShowing) SplashScreen(vm)
         }
-      }
     }
 }
 
-// ---------------------------------------------------------------- fundo / topo
-
+/** Fundo: dois brilhos suaves nas cores de destaque. */
 @Composable
 fun Backdrop(t: CarTheme) {
     Canvas(Modifier.fillMaxSize()) {
-        val c = t.text.copy(alpha = if (t.light) 0.10f else 0.06f)
         val w = size.width
         val h = size.height
-        val s = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-        val p1 = Path().apply {
-            moveTo(w * 0.50f, 0f); cubicTo(w * 0.55f, h * 0.3f, w * 0.40f, h * 0.6f, w * 0.52f, h)
-        }
-        val p2 = Path().apply {
-            moveTo(0f, h * 0.35f); cubicTo(w * 0.3f, h * 0.30f, w * 0.6f, h * 0.5f, w, h * 0.42f)
-        }
-        val p3 = Path().apply {
-            moveTo(w * 0.78f, 0f); cubicTo(w * 0.70f, h * 0.4f, w * 0.90f, h * 0.7f, w * 0.82f, h)
-        }
-        drawPath(p1, c, style = s)
-        drawPath(p2, c, style = s)
-        drawPath(p3, c, style = s)
+        val a = if (t.light) 0.25f else 0.16f
+        drawRect(
+            Brush.radialGradient(
+                listOf(t.accent.copy(alpha = a), Color.Transparent),
+                center = Offset(w * 0.12f, h * 0.05f), radius = w * 0.55f
+            )
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(t.accent2.copy(alpha = a * 0.8f), Color.Transparent),
+                center = Offset(w * 0.95f, h * 1.0f), radius = w * 0.5f
+            )
+        )
     }
 }
 
 @Composable
-fun Clock(t: CarTheme) {
+fun Clock(t: CarTheme, big: Boolean = true) {
     val now by produceState(LocalDateTime.now()) {
         while (true) {
             value = LocalDateTime.now()
@@ -214,133 +195,21 @@ fun Clock(t: CarTheme) {
     val date = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", Locale("pt", "BR")))
         .replaceFirstChar { it.uppercase() }
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(time, color = t.text, fontSize = 42.sp, fontWeight = FontWeight.Bold)
+        Text(time, color = t.text, fontSize = if (big) 40.sp else 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(10.dp))
-        Text(date, color = t.sub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
+        Text(date, color = t.sub, fontSize = if (big) 14.sp else 12.sp, modifier = Modifier.padding(bottom = if (big) 7.dp else 4.dp))
     }
 }
 
+/** Cabeçalho das telas internas: voltar + título + relógio. */
 @Composable
-fun TempChip(t: CarTheme, o: ObdState) {
-    Glass(t, Modifier.height(46.dp), radius = 23.dp) {
-        Row(
-            Modifier.padding(horizontal = 18.dp).fillMaxHeight(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Filled.DeviceThermostat, null, tint = t.accent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Água ${o.coolant?.let { "$it°" } ?: "--°"}", color = t.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(16.dp))
-            Icon(Icons.Filled.Air, null, tint = t.accent2, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Ar ${o.intake?.let { "$it°" } ?: "--°"}", color = t.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-@Composable
-fun TopBar(vm: MainVM, t: CarTheme, o: ObdState) {
-    val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-        Clock(t)
+fun SubHeader(vm: MainVM, t: CarTheme) {
+    Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+        RoundBtn(Icons.Filled.ArrowBack, t, 44.dp) { vm.tab = Tab.INICIO }
+        Spacer(Modifier.width(12.dp))
+        Text(vm.tab.label, color = t.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
-        RoundBtn(Icons.Filled.Wifi, t, 46.dp) { ctx.openSettings(Settings.ACTION_WIFI_SETTINGS) }
-        Spacer(Modifier.width(10.dp))
-        RoundBtn(Icons.Filled.Bluetooth, t, 46.dp) { ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
-        Spacer(Modifier.width(10.dp))
-        RoundBtn(Icons.Filled.DarkMode, t, 46.dp) { vm.toggleLightDark() }
-        Spacer(Modifier.width(10.dp))
-        RoundBtn(Icons.Filled.SettingsIcon, t, 46.dp, tint = t.accent) { vm.tab = Tab.AJUSTES }
-    }
-}
-
-// ---------------------------------------------------------------- barra inferior
-
-@Composable
-fun DockBtn(t: CarTheme, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Glass(t, Modifier.size(46.dp), radius = 15.dp, onClick = onClick) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-    }
-}
-
-@Composable
-fun Dock(vm: MainVM, t: CarTheme, modifier: Modifier) {
-    val pinned = vm.dock.mapNotNull { p -> vm.apps.firstOrNull { it.pkg == p } }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        DockBtn(t, onClick = { vm.drawerPick = false; vm.drawerOpen = true }) {
-            Icon(Icons.Filled.Apps, null, tint = t.text, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.width(8.dp))
-        LazyRow(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(pinned, key = { it.pkg }) { app ->
-                DockBtn(t, onClick = { vm.launch(app.pkg) }) {
-                    Image(app.icon, app.label, Modifier.size(30.dp))
-                }
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(t.accent)
-                .clickable { vm.drawerPick = true; vm.drawerOpen = true },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(25.dp))
-        }
-    }
-}
-
-@Composable
-fun TabPill(vm: MainVM, t: CarTheme, modifier: Modifier) {
-    Glass(t, modifier.height(56.dp), radius = 28.dp) {
-        Row(
-            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Tab.values().filter { it != Tab.AJUSTES }.forEach { tb ->
-                val sel = vm.tab == tb
-                Row(
-                    Modifier.fillMaxHeight().clip(CircleShape)
-                        .background(if (sel) t.accent.copy(alpha = 0.25f) else Color.Transparent)
-                        .clickable { vm.tab = tb }
-                        .padding(horizontal = if (sel) 16.dp else 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(tb.icon, tb.label, tint = if (sel) t.accent else t.sub, modifier = Modifier.size(24.dp))
-                    if (sel) {
-                        Spacer(Modifier.width(6.dp))
-                        Text(tb.label, color = t.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun BottomBar(vm: MainVM, t: CarTheme) {
-    val ctx = LocalContext.current
-    val audio = remember(ctx) { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    Row(
-        Modifier.fillMaxWidth().height(68.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
-    ) {
-        // Dock de atalhos à esquerda, como na versão anterior.
-        Dock(vm, t, Modifier.weight(0.95f))
-        // Navegação central compacta: Início, Veículo, Navegação, Mídia e OBD.
-        TabPill(vm, t, Modifier.weight(1.45f))
-        RoundBtn(Icons.Filled.VolumeDown, t, 46.dp) {
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
-        }
-        RoundBtn(Icons.Filled.VolumeUp, t, 46.dp) {
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
-        }
-        RoundBtn(Icons.Filled.Palette, t, 46.dp, tint = t.accent) { vm.cycleTheme() }
+        Clock(t, big = false)
     }
 }
 
@@ -362,11 +231,11 @@ fun Drawer(vm: MainVM, t: CarTheme) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column {
                         Text(
-                            if (vm.drawerPick) "Fixar no dock" else "Aplicativos",
+                            "Aplicativos",
                             color = t.text, fontSize = 22.sp, fontWeight = FontWeight.Bold
                         )
                         Text(
-                            if (vm.drawerPick) "Toque para fixar / soltar" else "Segure um app para fixar no dock",
+                            "Toque para abrir",
                             color = t.sub, fontSize = 12.sp
                         )
                     }
@@ -384,17 +253,9 @@ fun Drawer(vm: MainVM, t: CarTheme) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     gridItems(list, key = { it.pkg }) { app ->
-                        val pinned = app.pkg in vm.dock
                         Column(
                             Modifier.clip(RoundedCornerShape(16.dp))
-                                .background(if (pinned) t.accent.copy(alpha = 0.18f) else Color.Transparent)
-                                .combinedClickable(
-                                    onClick = {
-                                        if (vm.drawerPick) vm.togglePin(app.pkg)
-                                        else { vm.launch(app.pkg); vm.drawerOpen = false }
-                                    },
-                                    onLongClick = { vm.togglePin(app.pkg) }
-                                )
+                                .clickable { vm.launch(app.pkg); vm.drawerOpen = false }
                                 .padding(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -412,36 +273,10 @@ fun Drawer(vm: MainVM, t: CarTheme) {
 // ---------------------------------------------------------------- tela Veículo
 
 @Composable
-fun VehicleScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(.42f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatusCard(vm, t, o, Modifier.weight(1f).fillMaxWidth())
-            MediaCard(vm, t, m, Modifier.fillMaxWidth().height(76.dp))
-        }
-        Column(Modifier.weight(.58f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("DADOS DO VEÍCULO", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VehicleValue("RPM", o.rpm?.toString() ?: "----", "rotações/min", t, Modifier.weight(1f))
-                VehicleValue("VELOCIDADE", o.speed?.toString() ?: "--", "km/h", t, Modifier.weight(1f))
-                VehicleValue("ÁGUA", o.coolant?.let { "$it °C" } ?: "-- °C", "temperatura", t, Modifier.weight(1f))
-            }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VehicleValue("TENSÃO", o.volt?.let { "%.1f V".format(it) } ?: "--.- V", "bateria", t, Modifier.weight(1f))
-                VehicleValue("CARGA", o.load?.let { "$it%" } ?: "--%", "motor", t, Modifier.weight(1f))
-                VehicleValue("COMBUSTÍVEL", o.fuel?.let { "%.0f%%".format(it) } ?: "--%", "estimativa", t, Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun VehicleValue(label: String, value: String, detail: String, t: CarTheme, modifier: Modifier = Modifier) {
-    Glass(t, modifier) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center) {
-            Text(label, color = t.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text(value, color = t.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = t.sub, fontSize = 10.sp)
-        }
+fun VehicleScreen(vm: MainVM, t: CarTheme, o: ObdState) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        StatusCard(vm, t, o, Modifier.weight(0.42f).fillMaxHeight())
+        CarPanel(vm, t, Modifier.weight(0.58f).fillMaxHeight(), showSpeed = false)
     }
 }
 
@@ -552,44 +387,6 @@ fun ArtView(art: android.graphics.Bitmap?, t: CarTheme, modifier: Modifier, radi
     }
 }
 
-@Composable
-fun MediaCard(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier) {
-    val ctx = LocalContext.current
-    Glass(
-        t, modifier,
-        onClick = {
-            if (!m.permission) ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            else vm.tab = Tab.MIDIA
-        }
-    ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            ArtView(m.art, t, Modifier.size(52.dp), 14.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (m.permission) m.title else "Liberar acesso à mídia",
-                    color = t.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (!m.permission) "Toque para ativar" else if (m.artist.isNotBlank()) m.artist else m.source,
-                    color = t.sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                Icons.Filled.SkipPrevious, null, tint = t.text,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable { vm.prev() }.padding(5.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-            PlayBtn(m.playing, t, 48.dp) { vm.playPause() }
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.Filled.SkipNext, null, tint = t.text,
-                modifier = Modifier.size(30.dp).clip(CircleShape).clickable { vm.next() }.padding(5.dp)
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------- Navegação
 
 @Composable
@@ -630,81 +427,6 @@ fun NavScreen(vm: MainVM, t: CarTheme, o: ObdState) {
     }
 }
 
-// ---------------------------------------------------------------- Painel
-
-@Composable
-fun PanelScreen(t: CarTheme, o: ObdState) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        GaugeCard(t, Modifier.weight(1.1f).fillMaxHeight(), o.rpm?.toFloat(), 0f, 8000f, "rotação", "rpm", redFrom = 6500f)
-        GaugeCard(t, Modifier.weight(1.3f).fillMaxHeight(), o.speed?.toFloat(), 0f, 240f, "velocidade", "km/h")
-        Column(Modifier.weight(1.1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GaugeCard(t, Modifier.weight(1f).fillMaxHeight(), o.coolant?.toFloat(), 50f, 130f, "água", "°C", redFrom = 108f)
-                GaugeCard(t, Modifier.weight(1f).fillMaxHeight(), o.fuel, 0f, 100f, "combustível", "%")
-            }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GaugeCard(t, Modifier.weight(1f).fillMaxHeight(), o.volt, 9f, 16f, "bateria", "V", decimals = 1)
-                GaugeCard(t, Modifier.weight(1f).fillMaxHeight(), o.load?.toFloat(), 0f, 100f, "carga motor", "%")
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Mídia
-
-@Composable
-fun MediaScreen(vm: MainVM, t: CarTheme, m: MediaInfo) {
-    val ctx = LocalContext.current
-    val shortcuts = listOf(
-        "com.spotify.music", "com.google.android.apps.youtube.music", "com.google.android.youtube",
-        "com.deezer.android.app", "br.com.radios.radiosmobile", "com.amazon.mp3"
-    )
-    val apps = shortcuts.mapNotNull { p -> vm.apps.firstOrNull { it.pkg == p } }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Glass(t, Modifier.weight(0.42f).fillMaxHeight()) {
-            BoxWithConstraints(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-                ArtView(m.art, t, Modifier.size(minOf(maxWidth, maxHeight)), 24.dp)
-            }
-        }
-        Glass(t, Modifier.weight(0.58f).fillMaxHeight()) {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text(m.source, color = t.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Text(m.title, color = t.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(m.artist, color = t.sub, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(18.dp))
-                Bar(m.progress, t, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(18.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    RoundBtn(Icons.Filled.SkipPrevious, t, 60.dp) { vm.prev() }
-                    Spacer(Modifier.width(22.dp))
-                    PlayBtn(m.playing, t, 80.dp) { vm.playPause() }
-                    Spacer(Modifier.width(22.dp))
-                    RoundBtn(Icons.Filled.SkipNext, t, 60.dp) { vm.next() }
-                }
-                if (!m.permission) {
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }) {
-                        Text("Liberar acesso à mídia")
-                    }
-                }
-                if (apps.isNotEmpty()) {
-                    Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        apps.forEach { app ->
-                            Box(
-                                Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(t.track)
-                                    .clickable { vm.launch(app.pkg) },
-                                contentAlignment = Alignment.Center
-                            ) { Image(app.icon, app.label, Modifier.size(32.dp)) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------- Diagnóstico
 
 val DtcInfo = mapOf(
@@ -733,44 +455,3 @@ val DtcInfo = mapOf(
     "P0563" to "Tensão do sistema alta"
 )
 
-@Composable
-fun DiagScreen(vm: MainVM, t: CarTheme, o: ObdState) {
-    val scope = rememberCoroutineScope()
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Glass(t, Modifier.weight(0.4f).fillMaxHeight()) {
-            Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Diagnóstico OBD2", color = t.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(o.status, color = t.sub, fontSize = 13.sp)
-                Button(onClick = { scope.launch { vm.obd.readDtcs() } }, enabled = o.connected) {
-                    Text("Ler códigos de falha")
-                }
-                OutlinedButton(onClick = { scope.launch { vm.obd.clearDtcs() } }, enabled = o.connected) {
-                    Text("Apagar códigos")
-                }
-                Text(
-                    "Apagar códigos também zera os monitores de emissões. Faça com o carro parado.",
-                    color = t.sub, fontSize = 12.sp
-                )
-            }
-        }
-        Glass(t, Modifier.weight(0.6f).fillMaxHeight()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val codes = o.dtcs
-                when {
-                    codes == null -> Text("Toque em “Ler códigos de falha”.", color = t.sub, fontSize = 16.sp)
-                    codes.isEmpty() -> Text("Nenhum código de falha armazenado.", color = t.text, fontSize = 16.sp)
-                    else -> codes.forEach { code ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(t.track).padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(code, color = t.danger, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.width(14.dp))
-                            Text(DtcInfo[code] ?: "Código genérico/do fabricante — consulte a tabela do seu carro", color = t.text, fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

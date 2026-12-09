@@ -20,6 +20,7 @@ object Welcome {
         stop()
         val app = ctx.applicationContext
         if (audioUri != null && playFile(app, audioUri)) return
+        if (audioUri == null && playAsset(app)) return
         if (text.isBlank()) return
 
         tts = TextToSpeech(app) { status ->
@@ -59,6 +60,29 @@ object Welcome {
                 .build()
         )
         p.setDataSource(app, Uri.parse(uri))
+        p.setOnCompletionListener {
+            it.release()
+            if (mp === it) mp = null
+        }
+        p.prepare()
+        p.start()
+        mp = p
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun playAsset(app: Context): Boolean = try {
+        val p = MediaPlayer()
+        p.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
+        app.assets.openFd("welcome.mp3").use { fd ->
+            p.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+        }
         p.setOnCompletionListener {
             it.release()
             if (mp === it) mp = null

@@ -1,16 +1,21 @@
 package com.gabriel.carlauncher.ui
 
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
 import android.provider.Settings
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,34 +23,43 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Equalizer
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Settings as SettingsIcon
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,246 +69,217 @@ import com.gabriel.carlauncher.Tab
 import com.gabriel.carlauncher.media.MediaInfo
 import com.gabriel.carlauncher.obd.ObdState
 
+class Fn(val id: String, val label: String, val icon: ImageVector)
+
+val Functions = listOf(
+    Fn("tab:NAV", "Navegação", Icons.Filled.Navigation),
+    Fn("tab:OBD", "OBD2", Icons.Filled.Speed),
+    Fn("tab:VEICULO", "Veículo", Icons.Filled.DirectionsCar),
+    Fn("tab:AJUSTES", "Ajustes", Icons.Filled.SettingsIcon),
+    Fn("act:apps", "Aplicativos", Icons.Filled.Apps),
+    Fn("act:phone", "Telefone", Icons.Filled.Phone),
+    Fn("act:vol_up", "Volume +", Icons.Filled.VolumeUp),
+    Fn("act:vol_down", "Volume −", Icons.Filled.VolumeDown),
+    Fn("act:wifi", "Wi-Fi", Icons.Filled.Wifi),
+    Fn("act:bt", "Bluetooth", Icons.Filled.Bluetooth),
+    Fn("act:dark", "Claro/Escuro", Icons.Filled.DarkMode),
+    Fn("act:theme", "Trocar tema", Icons.Filled.Palette)
+)
+
+private fun runShortcut(id: String, vm: MainVM, ctx: Context) {
+    when {
+        id.startsWith("tab:") -> {
+            val tb = Tab.values().firstOrNull { it.name == id.removePrefix("tab:") }
+            if (tb != null) vm.tab = tb
+        }
+        id.startsWith("pkg:") -> vm.launch(id.removePrefix("pkg:"))
+        id == "act:phone" -> try {
+            ctx.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+        }
+        id == "act:apps" -> vm.drawerOpen = true
+        id == "act:wifi" -> ctx.openSettings(Settings.ACTION_WIFI_SETTINGS)
+        id == "act:bt" -> ctx.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)
+        id == "act:dark" -> vm.toggleLightDark()
+        id == "act:theme" -> vm.cycleTheme()
+        id == "act:vol_up" -> adjustVolume(ctx, AudioManager.ADJUST_RAISE)
+        id == "act:vol_down" -> adjustVolume(ctx, AudioManager.ADJUST_LOWER)
+    }
+}
+
+private fun adjustVolume(ctx: Context, dir: Int) {
+    try {
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, AudioManager.FLAG_SHOW_UI)
+    } catch (_: Exception) {
+    }
+}
+
+/** Início: player grande à esquerda; relógio, carro 3D e atalhos à direita. */
 @Composable
 fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    val layout = if (vm.layoutOverride >= 0) vm.layoutOverride else t.layoutStyle
-    when (layout) {
-        1 -> LoungeHome(vm, t, o, m)
-        2 -> ApexHome(vm, t, o, m)
-        else -> OrbitHome(vm, t, o, m)
-    }
-}
+    var editing by remember { mutableIntStateOf(-1) }
 
-@Composable
-private fun OrbitHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    val context = LocalContext.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1.05f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrandHeader(t)
-            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxSize().padding(17.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Album(m, t, 94.dp)
-                        Spacer(Modifier.width(15.dp))
-                        Column(Modifier.weight(1f)) {
-                            Eyebrow("MÚSICA AGORA", t)
-                            Text(if (m.hasSession) m.title else "Sua trilha começa aqui", color = t.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(if (m.artist.isNotBlank()) m.artist else if (!m.permission) "Libere o acesso à mídia" else "Nenhum aplicativo tocando", color = t.sub, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        IconButton(onClick = { vm.prev() }) { Icon(Icons.Filled.SkipPrevious, null, tint = t.text) }
-                        Box(Modifier.padding(horizontal = 12.dp).size(58.dp).clip(CircleShape).background(Brush.linearGradient(listOf(t.accent, t.accent2))).clickable {
-                            if (!m.permission) { try { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) { } } else vm.playPause()
-                        }, contentAlignment = Alignment.Center) {
-                            Text(if (m.playing) "Ⅱ" else "▶", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        }
-                        IconButton(onClick = { vm.next() }) { Icon(Icons.Filled.SkipNext, null, tint = t.text) }
-                    }
-                }
-            }
-        }
-        Column(Modifier.weight(.95f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Metric("VELOCIDADE", o.speed?.toString() ?: "--", "km/h", t, Modifier.weight(1f))
-                Metric("ROTAÇÃO", o.rpm?.toString() ?: "----", "RPM", t, Modifier.weight(1f))
-                Metric("ÁGUA", o.coolant?.toString() ?: "--", "°C", t, Modifier.weight(1f))
-            }
-            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Eyebrow("CENTRAL DE COMANDO", t)
-                            Text("Acesso direto", color = t.text, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                        }
-                        ChevroletMark(t.accent, Modifier.size(52.dp, 30.dp))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Action("Navegação", Icons.Filled.Navigation, t, Modifier.weight(1f)) { vm.tab = Tab.NAV }
-                        Action("Aplicativos", Icons.Filled.Apps, t, Modifier.weight(1f)) { vm.drawerOpen = true }
-                        Action("Diagnóstico", Icons.Filled.Speed, t, Modifier.weight(1f)) { vm.tab = Tab.OBD }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Action("Mídia", Icons.Filled.MusicNote, t, Modifier.weight(1f)) { vm.tab = Tab.MIDIA }
-                        Action("Veículo", Icons.Filled.DirectionsCar, t, Modifier.weight(1f)) { vm.tab = Tab.VEICULO }
-                        Action("Personalizar", Icons.Filled.Tune, t, Modifier.weight(1f)) { vm.tab = Tab.AJUSTES }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LoungeHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("BANGUELA", color = t.text, fontSize = 29.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp)
-                Eyebrow("PERSONAL DRIVE EXPERIENCE", t)
-            }
-            ChevroletMark(t.accent, Modifier.size(66.dp, 38.dp))
-        }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            HomePanel(t, Modifier.weight(1.2f).fillMaxHeight()) {
-                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Eyebrow("EM REPRODUÇÃO", t)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Album(m, t, 112.dp)
-                        Spacer(Modifier.width(18.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(if (m.hasSession) m.title else "Silêncio também é trilha", color = t.text, fontSize = 25.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(m.artist.ifBlank { "Aguardando conexão" }, color = t.sub, fontSize = 14.sp)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = vm::prev) { Icon(Icons.Filled.SkipPrevious, null, tint = t.text) }
-                        Text(if (m.playing) "PAUSAR" else "REPRODUZIR", color = t.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(30.dp)).border(1.dp, t.accent.copy(.55f), RoundedCornerShape(30.dp)).clickable { vm.playPause() }.padding(horizontal = 22.dp, vertical = 12.dp))
-                        IconButton(onClick = vm::next) { Icon(Icons.Filled.SkipNext, null, tint = t.text) }
-                    }
-                }
-            }
-            Column(Modifier.weight(.8f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Metric("VELOCIDADE", o.speed?.toString() ?: "--", "KM/H", t, Modifier.weight(1f))
-                Metric("MOTOR", o.rpm?.toString() ?: "----", "RPM", t, Modifier.weight(1f))
-                Metric("TENSÃO", o.volt?.let { "%.1f".format(it) } ?: "--.-", "V", t, Modifier.weight(1f))
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Action("Navegar", Icons.Filled.Navigation, t, Modifier.weight(1f)) { vm.tab = Tab.NAV }
-            Action("Aplicativos", Icons.Filled.Apps, t, Modifier.weight(1f)) { vm.drawerOpen = true }
-            Action("Rádio", Icons.Filled.Radio, t, Modifier.weight(1f)) { vm.tab = Tab.MIDIA }
-            Action("OBD2", Icons.Filled.Speed, t, Modifier.weight(1f)) { vm.tab = Tab.OBD }
-            Action("Ajustes", Icons.Filled.Settings, t, Modifier.weight(1f)) { vm.tab = Tab.AJUSTES }
-        }
-    }
-}
-
-@Composable
-private fun ApexHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Eyebrow("LIVE TELEMETRY", t)
-                    Column {
-                        Text(o.speed?.toString() ?: "---", color = t.text, fontSize = 68.sp, fontWeight = FontWeight.Black, lineHeight = 70.sp)
-                        Text("KM/H", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DataLine("RPM", o.rpm?.toString() ?: "----", t)
-                        DataLine("TEMP. ÁGUA", o.coolant?.let { "$it °C" } ?: "-- °C", t)
-                        DataLine("BATERIA", o.volt?.let { "%.1f V".format(it) } ?: "--.- V", t)
-                    }
-                }
-            }
-        }
-        Column(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        PlayerHero(vm, t, m, Modifier.weight(1.3f).fillMaxHeight())
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("BANGUELA", color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-                    Eyebrow("APEX CONTROL", t)
-                }
-                ChevroletMark(t.accent, Modifier.size(54.dp, 30.dp))
+                Clock(t)
+                Spacer(Modifier.weight(1f))
+                Text(o.speed?.toString() ?: "--", color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(" km/h", color = t.sub, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
             }
-            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Album(m, t, 86.dp)
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Eyebrow("PLAYER", t)
-                        Text(if (m.hasSession) m.title else "Sem mídia", color = t.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(m.artist.ifBlank { "Conecte seu app" }, color = t.sub, fontSize = 12.sp, maxLines = 1)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = vm::prev) { Icon(Icons.Filled.SkipPrevious, null, tint = t.text) }
-                            IconButton(onClick = vm::playPause) { Text(if (m.playing) "Ⅱ" else "▶", color = t.accent, fontSize = 22.sp) }
-                            IconButton(onClick = vm::next) { Icon(Icons.Filled.SkipNext, null, tint = t.text) }
+            CarPanel(vm, t, Modifier.weight(1f).fillMaxWidth(), showSpeed = false)
+            ShortcutRow(vm, t) { editing = it }
+        }
+    }
+
+    if (editing >= 0) ShortcutPicker(vm, editing) { editing = -1 }
+}
+
+@Composable
+private fun PlayerHero(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val shape = RoundedCornerShape(28.dp)
+    val artBmp = remember(m.art) { m.art?.asImageBitmap() }
+    val musicApps = remember(vm.apps) {
+        listOf(
+            "com.spotify.music", "com.google.android.apps.youtube.music", "com.google.android.youtube",
+            "com.deezer.android.app", "com.amazon.mp3"
+        ).mapNotNull { p -> vm.apps.firstOrNull { it.pkg == p } }
+    }
+    Box(
+        modifier.clip(shape)
+            .background(Brush.verticalGradient(listOf(t.card, t.card.copy(alpha = t.card.alpha * 0.5f))))
+            .border(1.dp, t.cardBorder, shape)
+    ) {
+        if (artBmp != null) {
+            Image(artBmp, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.22f)
+        }
+        if (m.playing) {
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.20f), Color.Transparent))))
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+            val side = minOf(maxHeight, maxWidth * 0.44f)
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                ArtView(m.art, t, Modifier.align(Alignment.CenterVertically).size(side), 24.dp)
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(
+                            m.source.uppercase(), color = t.accent, fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, maxLines = 1
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (m.permission) m.title else "Liberar acesso à mídia",
+                            color = t.text, fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp
+                        )
+                        if (m.permission && m.artist.isNotBlank()) {
+                            Text(m.artist, color = t.sub, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (!m.permission) {
+                            Spacer(Modifier.height(6.dp))
+                            Button(onClick = { ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }) {
+                                Text("Liberar")
+                            }
+                        }
+                    }
+                    Column {
+                        if (m.permission && !m.hasSession && musicApps.isNotEmpty()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                musicApps.forEach { app ->
+                                    Box(
+                                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(t.track)
+                                            .clickable { vm.launch(app.pkg) },
+                                        contentAlignment = Alignment.Center
+                                    ) { Image(app.icon, app.label, Modifier.size(28.dp)) }
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                        }
+                        Bar(m.progress, t, Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RoundBtn(Icons.Filled.SkipPrevious, t, 54.dp) { vm.prev() }
+                            PlayBtn(m.playing, t, 70.dp) { vm.playPause() }
+                            RoundBtn(Icons.Filled.SkipNext, t, 54.dp) { vm.next() }
                         }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Action("GPS", Icons.Filled.Navigation, t, Modifier.weight(1f)) { vm.tab = Tab.NAV }
-                Action("APPS", Icons.Filled.Apps, t, Modifier.weight(1f)) { vm.drawerOpen = true }
-                Action("OBD", Icons.Filled.Equalizer, t, Modifier.weight(1f)) { vm.tab = Tab.OBD }
-                Action("SETUP", Icons.Filled.Settings, t, Modifier.weight(1f)) { vm.tab = Tab.AJUSTES }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutRow(vm: MainVM, t: CarTheme, onEdit: (Int) -> Unit) {
+    val ctx = LocalContext.current
+    Row(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (i in 0..4) {
+            val id = vm.shortcuts.getOrElse(i) { "act:apps" }
+            val fn = Functions.firstOrNull { it.id == id }
+            val app = if (id.startsWith("pkg:")) vm.apps.firstOrNull { "pkg:" + it.pkg == id } else null
+            Glass(
+                t,
+                Modifier.weight(1f).fillMaxHeight().combinedClickable(
+                    onClick = { runShortcut(id, vm, ctx) },
+                    onLongClick = { onEdit(i) }
+                ),
+                radius = 18.dp
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = 2.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (app != null) Image(app.icon, null, Modifier.size(26.dp))
+                    else Icon(fn?.icon ?: Icons.Filled.Apps, null, tint = t.accent, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        app?.label ?: fn?.label ?: "Atalho", color = t.sub, fontSize = 10.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BrandHeader(t: CarTheme) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("BANGUELA", color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-            Eyebrow("PERSONAL DRIVE SYSTEM", t)
-        }
-        ChevroletMark(t.accent, Modifier.size(54.dp, 30.dp))
-    }
-}
-
-@Composable
-private fun HomePanel(t: CarTheme, modifier: Modifier, content: @Composable () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(t.card.copy(alpha = .98f), t.card.copy(alpha = .78f)))).border(1.dp, t.cardBorder, RoundedCornerShape(22.dp))) { content() }
-}
-
-@Composable
-private fun Eyebrow(value: String, t: CarTheme) {
-    Text(value, color = t.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-}
-
-@Composable
-private fun Album(m: MediaInfo, t: CarTheme, size: androidx.compose.ui.unit.Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(listOf(t.accent.copy(.28f), t.card, t.accent2.copy(.20f)))).border(1.dp, t.accent.copy(.5f), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-        if (m.art != null) androidx.compose.foundation.Image(m.art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        else Icon(Icons.Filled.MusicNote, null, tint = t.accent, modifier = Modifier.size(size * .42f))
-    }
-}
-
-@Composable
-private fun Metric(label: String, value: String, unit: String, t: CarTheme, modifier: Modifier = Modifier) {
-    HomePanel(t, modifier) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.Center) {
-            Eyebrow(label, t)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(value, color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Spacer(Modifier.width(4.dp))
-                Text(unit, color = t.sub, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
+private fun ShortcutPicker(vm: MainVM, slot: Int, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = { TextButton(onClick = onClose) { Text("Fechar") } },
+        title = { Text("Função do atalho ${slot + 1}") },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth().height(260.dp)) {
+                items(Functions, key = { it.id }) { f ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.updateShortcut(slot, f.id); onClose() }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(f.icon, null, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(f.label, fontSize = 16.sp)
+                    }
+                }
+                items(vm.apps, key = { "pkg:" + it.pkg }) { a ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { vm.updateShortcut(slot, "pkg:" + a.pkg); onClose() }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(a.icon, null, Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(a.label, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
-    }
+    )
 }
-
-@Composable
-private fun DataLine(label: String, value: String, t: CarTheme) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = t.sub, fontSize = 11.sp, modifier = Modifier.weight(1f))
-        Text(value, color = t.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun Action(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, t: CarTheme, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(15.dp)).background(t.card.copy(alpha = .85f)).border(1.dp, t.cardBorder, RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(icon, null, tint = t.accent, modifier = Modifier.size(23.dp))
-        Text(label, color = t.text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ChevroletMark(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width; val h = size.height
-        val p = Path().apply {
-            moveTo(w * .08f, h * .28f); lineTo(w * .92f, h * .28f); lineTo(w * .84f, h * .72f)
-            lineTo(w * .16f, h * .72f); close()
-        }
-        drawPath(p, color, style = Stroke(width = 2.dp.toPx()))
-        val inner = Path().apply {
-            moveTo(w * .28f, h * .39f); lineTo(w * .72f, h * .39f); lineTo(w * .68f, h * .61f)
-            lineTo(w * .32f, h * .61f); close()
-        }
-        drawPath(inner, color.copy(alpha = .20f))
-    }
-}
-

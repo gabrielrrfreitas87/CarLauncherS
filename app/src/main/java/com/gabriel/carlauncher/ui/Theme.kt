@@ -2,7 +2,6 @@ package com.gabriel.carlauncher.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.font.FontFamily
 
 data class CarTheme(
     val name: String,
@@ -16,35 +15,90 @@ data class CarTheme(
     val accent2: Color,
     val track: Color,
     val danger: Color,
-    val light: Boolean,
-    val layoutStyle: Int,
-    val texture: String
+    val light: Boolean
 )
 
-/** Temas-base: cada identidade também escolhe uma composição de tela inicial. */
+/** Índice 0 = tema claro (estilo "gelo"); os demais são escuros. */
 val Themes = listOf(
-    CarTheme("Noite", Color(0xFF101827), Color(0xFF070B12), Color(0xFF182333), Color(0xFF29394B), Color(0xFFF4F7FB), Color(0xFF9EADBD), Color(0xFF42B8F4), Color(0xFF8178F8), Color(0xFF2C3A4A), Color(0xFFFF657A), false, 0, "carbon"),
-    CarTheme("Banguela", Color(0xFFD8E0EB), Color(0xFF9DAFC4), Color(0xFFEAF0F6), Color(0xFFFFFFFF), Color(0xFF172333), Color(0xFF586A7D), Color(0xFF2478D4), Color(0xFF52B6E8), Color(0xFFB8C7D7), Color(0xFFD94C55), true, 1, "soft"),
-    CarTheme("Fúria", Color(0xFF090D14), Color(0xFF030508), Color(0xFF151D28), Color(0xFF354454), Color(0xFFF5F7FA), Color(0xFF929EAA), Color(0xFFFF7A35), Color(0xFFFFC15A), Color(0xFF293441), Color(0xFFFF5268), false, 2, "carbon"),
-    CarTheme("Apex", Color(0xFF111519), Color(0xFF080A0C), Color(0xFF1B2327), Color(0xFF3A494B), Color(0xFFF1F5F2), Color(0xFF9EAAA6), Color(0xFFB7E35B), Color(0xFF55C5A0), Color(0xFF303B3B), Color(0xFFE65D55), false, 2, "brushed"),
-    CarTheme("Lounge", Color(0xFF22201E), Color(0xFF100F0E), Color(0xFF302B27), Color(0xFF50453B), Color(0xFFF5EEE5), Color(0xFFB9AA99), Color(0xFFD4AE79), Color(0xFFE8D3B2), Color(0xFF494039), Color(0xFFC96B61), false, 1, "matte")
+    CarTheme(
+        "Gelo", Color(0xFFC3CDDC), Color(0xFF8E9BB0),
+        Color(0x80FFFFFF), Color(0x99FFFFFF),
+        Color(0xFF111827), Color(0xFF4B5563),
+        Color(0xFF2F80ED), Color(0xFF56CCF2),
+        Color(0x26000000), Color(0xFFE5484D), true
+    ),
+    CarTheme(
+        "Noite", Color(0xFF0E1626), Color(0xFF05080F),
+        Color(0x14FFFFFF), Color(0x26FFFFFF),
+        Color(0xFFF3F4F6), Color(0xFF9CA3AF),
+        Color(0xFF38BDF8), Color(0xFF818CF8),
+        Color(0x26FFFFFF), Color(0xFFF87171), false
+    ),
+    CarTheme(
+        "Esporte", Color(0xFF1C0C0F), Color(0xFF070304),
+        Color(0x14FFFFFF), Color(0x26FFFFFF),
+        Color(0xFFF9FAFB), Color(0xFFA1A1AA),
+        Color(0xFFEF4444), Color(0xFFF59E0B),
+        Color(0x26FFFFFF), Color(0xFFFF8A80), false
+    ),
+    CarTheme(
+        "Neon", Color(0xFF170B30), Color(0xFF05020F),
+        Color(0x14FFFFFF), Color(0x2EFFFFFF),
+        Color(0xFFF5F3FF), Color(0xFFA5A1C2),
+        Color(0xFFD946EF), Color(0xFF22D3EE),
+        Color(0x26FFFFFF), Color(0xFFFB7185), false
+    ),
+    CarTheme(
+        "Eco", Color(0xFF08190F), Color(0xFF020805),
+        Color(0x14FFFFFF), Color(0x26FFFFFF),
+        Color(0xFFF0FDF4), Color(0xFF9DB5A5),
+        Color(0xFF22C55E), Color(0xFFA3E635),
+        Color(0x26FFFFFF), Color(0xFFF87171), false
+    ),
+    CarTheme(
+        "Âmbar", Color(0xFF1B1409), Color(0xFF070502),
+        Color(0x14FFFFFF), Color(0x26FFFFFF),
+        Color(0xFFFFFBEB), Color(0xFFB8AB8A),
+        Color(0xFFF59E0B), Color(0xFFFB923C),
+        Color(0x26FFFFFF), Color(0xFFEF4444), false
+    ),
+    CarTheme(
+        "Banguela", Color(0xFF16120B), Color(0xFF050505),
+        Color(0x14FFFFFF), Color(0x4DD4A24A),
+        Color(0xFFF5F1E8), Color(0xFFB5AA95),
+        Color(0xFFE8B04A), Color(0xFFFFD98A),
+        Color(0x26FFFFFF), Color(0xFFEF4444), false
+    ),
+    CarTheme(
+        "Neo", Color(0xFF10131A), Color(0xFF05060A),
+        Color(0x14FFFFFF), Color(0x24FFFFFF),
+        Color(0xFFF2F4F8), Color(0xFF9AA3B5),
+        Color(0xFF3DD6F5), Color(0xFF8B7CFF),
+        Color(0x24FFFFFF), Color(0xFFFF5470), false
+    )
 )
 
 val Fonts = listOf(
-    "Padrão" to FontFamily.Default,
-    "Moderna" to FontFamily.SansSerif,
-    "Serifada" to FontFamily.Serif,
-    "Digital" to FontFamily.Monospace,
-    "Cursiva" to FontFamily.Cursive
+    "Padrão" to androidx.compose.ui.text.font.FontFamily.Default,
+    "Sans" to androidx.compose.ui.text.font.FontFamily.SansSerif,
+    "Serifada" to androidx.compose.ui.text.font.FontFamily.Serif,
+    "Mono" to androidx.compose.ui.text.font.FontFamily.Monospace,
+    "Cursiva" to androidx.compose.ui.text.font.FontFamily.Cursive
 )
 
 val CarColors = listOf(
-    "Preto" to Color(0xFF15171C), "Branco" to Color(0xFFEDEFF2),
-    "Prata" to Color(0xFFA7AEB8), "Vermelho" to Color(0xFFC62828),
-    "Azul" to Color(0xFF1E4FA8), "Verde" to Color(0xFF1F6B45)
+    "Preto" to Color(0xFF15171C),
+    "Branco" to Color(0xFFEDEFF2),
+    "Prata" to Color(0xFFA7AEB8),
+    "Vermelho" to Color(0xFFC62828),
+    "Azul" to Color(0xFF1E4FA8),
+    "Verde" to Color(0xFF1F6B45)
 )
 
-fun CarTheme.withAccent(argb: Int): CarTheme = if (argb == 0) this else {
-    val c = Color(argb)
-    copy(accent = c, accent2 = lerp(c, Color.White, 0.32f))
-}
+/** Troca a cor de destaque do tema pela escolhida pelo usuário (0 = manter a do tema). */
+fun CarTheme.withAccent(argb: Int): CarTheme =
+    if (argb == 0) this
+    else {
+        val c = Color(argb)
+        copy(accent = c, accent2 = lerp(c, Color.White, 0.35f))
+    }
