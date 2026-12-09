@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Pause
@@ -122,7 +124,7 @@ private fun adjustVolume(ctx: Context, dir: Int) {
     }
 }
 
-/** Início futurista: faixa superior, marcadores + carro 3D, três cartões e barra inferior. */
+/** Início futurista: marcadores + carro 3D com o player "‹ música ›" embaixo e barra de atalhos. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
@@ -141,19 +143,51 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
             Text(if (o.connected) "OBD2" else "OBD2 off", color = t.sub, fontSize = 12.sp)
         }
 
-        // marcadores + carro na estrada
-        Row(Modifier.fillMaxWidth().weight(1.1f), verticalAlignment = Alignment.CenterVertically) {
-            ImgGauge(o.speed?.toFloat(), 0f, 240f, "km/h", t, Modifier.fillMaxHeight().aspectRatio(1f))
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                CarPanel(vm, t, Modifier.fillMaxSize(), showSpeed = false)
+        // marcadores + carro + player
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val strip = 66.dp
+            val areaH = maxHeight - strip
+            val side = minOf(areaH, maxWidth * 0.27f)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) {
+                Box(Modifier.width(side).height(areaH), contentAlignment = Alignment.Center) {
+                    ImgGauge(o.speed?.toFloat(), 0f, 240f, "km/h", t, Modifier.size(side))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val cx = size.width / 2f
+                            val cy = size.height * 0.80f
+                            val rx = size.width * 0.42f
+                            val ry = size.height * 0.07f
+                            drawOval(
+                                Brush.radialGradient(
+                                    listOf(t.accent.copy(alpha = 0.35f), Color.Transparent),
+                                    center = Offset(cx, cy), radius = rx
+                                ),
+                                topLeft = Offset(cx - rx, cy - ry), size = androidx.compose.ui.geometry.Size(rx * 2, ry * 2)
+                            )
+                        }
+                        CarPanel(vm, t, Modifier.fillMaxSize(), showSpeed = false)
+                    }
+                    MusicStrip(vm, t, m, Modifier.fillMaxWidth().height(strip))
+                }
+                Box(Modifier.width(side).height(areaH), contentAlignment = Alignment.Center) {
+                    ImgGauge(o.rpm?.toFloat(), 0f, 8000f, "rpm", t, Modifier.size(side), redFrom = 6500f)
+                }
             }
-            ImgGauge(o.rpm?.toFloat(), 0f, 8000f, "rpm", t, Modifier.fillMaxHeight().aspectRatio(1f), redFrom = 6500f)
         }
 
-        // três cartões
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MusicTile(vm, t, m, Modifier.weight(1.3f).fillMaxHeight())
-            for (i in 0..1) {
+        // barra inferior
+        Row(
+            Modifier.fillMaxWidth().height(64.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Glass(
+                t, Modifier.width(56.dp).fillMaxHeight(), radius = 18.dp,
+                onClick = { runShortcut("act:vol_down", vm, ctx) }
+            ) { Icon(Icons.Filled.VolumeDown, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(26.dp)) }
+            for (i in 0..6) {
                 val id = vm.shortcuts.getOrElse(i) { "act:apps" }
                 val fn = Functions.firstOrNull { it.id == id }
                 val app = if (id.startsWith("pkg:")) vm.apps.firstOrNull { "pkg:" + it.pkg == id } else null
@@ -164,98 +198,76 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
                         onClick = { if (missing) vm.drawerOpen = true else runShortcut(id, vm, ctx) },
                         onLongClick = { editing = i }
                     ),
-                    radius = 28.dp
+                    radius = 18.dp
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(8.dp),
+                        Modifier.fillMaxSize().padding(horizontal = 4.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        if (app != null) Image(app.icon, null, Modifier.size(40.dp))
-                        else GlowIcon(fn?.icon ?: Icons.Filled.Apps, t, 34.dp)
+                        if (app != null) Image(app.icon, null, Modifier.size(28.dp))
+                        else Icon(fn?.icon ?: Icons.Filled.Apps, null, tint = t.accent, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            (app?.label ?: fn?.label ?: "Aplicativos"), color = t.text, fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            app?.label ?: fn?.label ?: "Aplicativos", color = t.sub, fontSize = 11.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
-        }
-
-        // barra inferior
-        Row(
-            Modifier.fillMaxWidth().height(46.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             Glass(
-                t, Modifier.width(46.dp).fillMaxHeight(), radius = 18.dp,
-                onClick = { runShortcut("act:vol_down", vm, ctx) }
-            ) { Icon(Icons.Filled.VolumeDown, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(22.dp)) }
-            for (i in 2..6) {
-                val id = vm.shortcuts.getOrElse(i) { "act:apps" }
-                val fn = Functions.firstOrNull { it.id == id }
-                val app = if (id.startsWith("pkg:")) vm.apps.firstOrNull { "pkg:" + it.pkg == id } else null
-                Glass(
-                    t,
-                    Modifier.weight(1f).fillMaxHeight().combinedClickable(
-                        onClick = { runShortcut(id, vm, ctx) },
-                        onLongClick = { editing = i }
-                    ),
-                    radius = 18.dp
-                ) {
-                    if (app != null) Image(app.icon, null, Modifier.align(Alignment.Center).size(26.dp))
-                    else Icon(fn?.icon ?: Icons.Filled.Apps, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(24.dp))
-                }
-            }
-            Glass(
-                t, Modifier.width(46.dp).fillMaxHeight(), radius = 18.dp,
+                t, Modifier.width(56.dp).fillMaxHeight(), radius = 18.dp,
                 onClick = { runShortcut("act:vol_up", vm, ctx) }
-            ) { Icon(Icons.Filled.VolumeUp, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(22.dp)) }
+            ) { Icon(Icons.Filled.VolumeUp, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(26.dp)) }
         }
     }
 
     if (editing >= 0) ShortcutPicker(vm, editing) { editing = -1 }
 }
 
-/** Cartão de música minimalista: ícone, nome da faixa e anterior / play-pause / próxima. */
+/** Player minimalista: ‹ nome da música › — toque no nome para tocar/pausar. */
 @Composable
-private fun MusicTile(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier) {
+private fun MusicStrip(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier) {
     val ctx = LocalContext.current
     val musicPkgs = listOf(
         "com.spotify.music", "com.google.android.apps.youtube.music", "com.deezer.android.app", "com.amazon.mp3"
     )
-    Glass(
-        t,
-        modifier.clickable {
-            if (!m.permission) ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            else if (!m.hasSession) {
-                val app = musicPkgs.firstNotNullOfOrNull { p -> vm.apps.firstOrNull { it.pkg == p } }
-                if (app != null) vm.launch(app.pkg)
-            }
-        },
-        radius = 28.dp
-    ) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.width(72.dp).fillMaxHeight().clickable { vm.prev() },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Filled.KeyboardArrowLeft, null, tint = t.accent, modifier = Modifier.size(52.dp)) }
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.SpaceEvenly,
+            Modifier.weight(1f).fillMaxHeight().clickable {
+                if (!m.permission) ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                else if (!m.hasSession) {
+                    val app = musicPkgs.firstNotNullOfOrNull { p -> vm.apps.firstOrNull { it.pkg == p } }
+                    if (app != null) vm.launch(app.pkg)
+                } else vm.playPause()
+            },
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            GlowIcon(Icons.Filled.MusicNote, t, 26.dp)
             Text(
                 if (m.permission) m.title else "Toque para liberar a mídia",
-                color = t.text, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                color = t.text, fontSize = 21.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            Row(
-                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RoundBtn(Icons.Filled.SkipPrevious, t, 44.dp, t.accent) { vm.prev() }
-                RoundBtn(if (m.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, t, 52.dp, t.accent) { vm.playPause() }
-                RoundBtn(Icons.Filled.SkipNext, t, 44.dp, t.accent) { vm.next() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (m.permission && m.hasSession) {
+                    Icon(if (m.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, tint = t.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    m.artist.ifBlank { m.source }, color = t.accent, fontSize = 13.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
             }
         }
+        Box(
+            Modifier.width(72.dp).fillMaxHeight().clickable { vm.next() },
+            contentAlignment = Alignment.Center
+        ) { Icon(Icons.Filled.KeyboardArrowRight, null, tint = t.accent, modifier = Modifier.size(52.dp)) }
     }
 }
 

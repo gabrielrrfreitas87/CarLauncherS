@@ -233,6 +233,7 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                 setZOrderOnTop(true)
                 this.holder.setFormat(PixelFormat.TRANSLUCENT)
                 setRenderer(renderer)
+                renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
                 var lastX = 0f
                 setOnTouchListener { v, e ->
                     when (e.actionMasked) {
@@ -244,6 +245,7 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                             renderer.yaw += (e.x - lastX) * 0.4f
                             savedYaw = renderer.yaw
                             lastX = e.x
+                            requestRender()
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                             
@@ -252,7 +254,8 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                     true
                 }
             }.also { ref[0] = it }
-        }
+        },
+        update = { it.requestRender() }
     )
 }
 
