@@ -71,7 +71,7 @@ private fun OrbitHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(Modifier.weight(1.05f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BrandHeader(t)
-            Panel(t, Modifier.weight(1f).fillMaxWidth()) {
+            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize().padding(17.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Album(m, t, 94.dp)
@@ -100,7 +100,7 @@ private fun OrbitHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
                 Metric("ROTAÇÃO", o.rpm?.toString() ?: "----", "RPM", t, Modifier.weight(1f))
                 Metric("ÁGUA", o.coolant?.toString() ?: "--", "°C", t, Modifier.weight(1f))
             }
-            Panel(t, Modifier.weight(1f).fillMaxWidth()) {
+            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -136,7 +136,7 @@ private fun LoungeHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
             ChevroletMark(t.accent, Modifier.size(66.dp, 38.dp))
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Panel(t, Modifier.weight(1.2f).fillMaxHeight()) {
+            HomePanel(t, Modifier.weight(1.2f).fillMaxHeight()) {
                 Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Eyebrow("EM REPRODUÇÃO", t)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -174,7 +174,7 @@ private fun LoungeHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
 private fun ApexHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(.72f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Panel(t, Modifier.weight(1f).fillMaxWidth()) {
+            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Eyebrow("LIVE TELEMETRY", t)
                     Column {
@@ -197,7 +197,7 @@ private fun ApexHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
                 }
                 ChevroletMark(t.accent, Modifier.size(54.dp, 30.dp))
             }
-            Panel(t, Modifier.weight(1f).fillMaxWidth()) {
+            HomePanel(t, Modifier.weight(1f).fillMaxWidth()) {
                 Row(Modifier.fillMaxSize().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Album(m, t, 86.dp)
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -234,7 +234,7 @@ private fun BrandHeader(t: CarTheme) {
 }
 
 @Composable
-private fun Panel(t: CarTheme, modifier: Modifier, content: @Composable () -> Unit) {
+private fun HomePanel(t: CarTheme, modifier: Modifier, content: @Composable () -> Unit) {
     Box(modifier.clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(t.card.copy(alpha = .98f), t.card.copy(alpha = .78f)))).border(1.dp, t.cardBorder, RoundedCornerShape(22.dp))) { content() }
 }
 
@@ -253,7 +253,7 @@ private fun Album(m: MediaInfo, t: CarTheme, size: androidx.compose.ui.unit.Dp) 
 
 @Composable
 private fun Metric(label: String, value: String, unit: String, t: CarTheme, modifier: Modifier = Modifier) {
-    Panel(t, modifier) {
+    HomePanel(t, modifier) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 11.dp), verticalArrangement = Arrangement.Center) {
             Eyebrow(label, t)
             Row(verticalAlignment = Alignment.Bottom) {
