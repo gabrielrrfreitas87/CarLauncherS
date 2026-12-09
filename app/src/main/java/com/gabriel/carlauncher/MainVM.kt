@@ -63,6 +63,11 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var splashShowing by mutableStateOf(sp.getBoolean("splash", true))
 
     // cor de destaque personalizada (0 = usar a do tema)
+    var bgMode by mutableIntStateOf(sp.getInt("bgMode", 0)); private set
+    var color1 by mutableIntStateOf(sp.getInt("color1", 0xFF07112B.toInt())); private set
+    var color2 by mutableIntStateOf(sp.getInt("color2", 0xFF1E5BFF.toInt())); private set
+    var textArgb by mutableIntStateOf(sp.getInt("textColor", 0)); private set
+    var bgSpeed by mutableFloatStateOf(sp.getFloat("bgSpeed", 6f)); private set
     var accentArgb by mutableIntStateOf(sp.getInt("accent_v2", 0)); private set
 
     var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
@@ -89,6 +94,11 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateSplashSound(v: Boolean) { splashSound = v; sp.edit().putBoolean("splashSound", v).apply() }
     fun updateSplashDelay(v: Float) { splashDelay = v; sp.edit().putFloat("splashDelay", v).apply() }
     fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
+    fun updateBgMode(v: Int) { bgMode = v; sp.edit().putInt("bgMode", v).apply() }
+    fun updateColor1(v: Int) { color1 = v; sp.edit().putInt("color1", v).apply() }
+    fun updateColor2(v: Int) { color2 = v; sp.edit().putInt("color2", v).apply() }
+    fun updateTextColor(v: Int) { textArgb = v; sp.edit().putInt("textColor", v).apply() }
+    fun updateBgSpeed(v: Float) { bgSpeed = v; sp.edit().putFloat("bgSpeed", v).apply() }
     fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent_v2", v).apply() }
     fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
     fun updateShortcut(i: Int, id: String) {

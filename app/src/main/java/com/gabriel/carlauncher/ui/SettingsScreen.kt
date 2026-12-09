@@ -15,6 +15,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,8 +134,26 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 }, valueRange = 0f..360f
             )
 
+            Section("Fundo e cores", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Estrada", vm.bgMode == 0, t) { vm.updateBgMode(0) }
+                Chip("Gradiente", vm.bgMode == 1, t) { vm.updateBgMode(1) }
+                Chip("Animado", vm.bgMode == 2, t) { vm.updateBgMode(2) }
+            }
+            if (vm.bgMode != 0) {
+                ColorPicker("Cor 1", vm.color1, t, { vm.updateColor1(it) }, null)
+                ColorPicker("Cor 2", vm.color2, t, { vm.updateColor2(it) }, null)
+            } else {
+                Text("Escolha Gradiente ou Animado para usar a Cor 1 e a Cor 2 no fundo.", color = t.sub, fontSize = 13.sp)
+            }
+            if (vm.bgMode == 2) {
+                Text("Troca entre as cores a cada ${"%.0f".format(vm.bgSpeed)} s", color = t.sub, fontSize = 13.sp)
+                Slider(value = vm.bgSpeed, onValueChange = { vm.updateBgSpeed(it) }, valueRange = 2f..20f)
+            }
+            ColorPicker("Cor do texto (fontes)", if (vm.textArgb == 0) t.text.toArgb() else vm.textArgb, t, { vm.updateTextColor(it) }, { vm.updateTextColor(0) })
+
             Section("Tela inicial", t)
-            Text("Segure um dos 5 atalhos da tela inicial para trocar a função (tela, app, volume, Wi-Fi...).", color = t.sub, fontSize = 13.sp)
+            Text("Segure um dos 7 atalhos da tela inicial para trocar a função (tela, app, volume, Wi-Fi...).", color = t.sub, fontSize = 13.sp)
 
             Section("Fonte", t)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,4 +242,35 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             }
         }
     }
+}
+
+
+private val PickSwatches = listOf(
+    0xFFFFFFFFL, 0xFFF2F4F8L, 0xFF000000L, 0xFF07112BL, 0xFF1E5BFFL, 0xFF35D0FFL, 0xFF14B8A6L,
+    0xFF2ECC71L, 0xFFFFD54FL, 0xFFFB8C00L, 0xFFE53935L, 0xFFD946EFL, 0xFF7B3FE4L
+)
+
+@Composable
+private fun ColorPicker(title: String, argb: Int, t: CarTheme, onPick: (Int) -> Unit, onReset: (() -> Unit)?) {
+    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) } }
+    var h by remember { mutableFloatStateOf(hsv[0]) }
+    var sat by remember { mutableFloatStateOf(hsv[1].coerceAtLeast(0.05f)) }
+    var v by remember { mutableFloatStateOf(hsv[2]) }
+    Text(title, color = t.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Color(argb)).border(2.dp, t.sub, CircleShape))
+        PickSwatches.forEach { c ->
+            val ci = c.toInt()
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(Color(ci))
+                    .border(1.dp, t.sub, CircleShape)
+                    .clickable { onPick(ci) }
+            )
+        }
+        if (onReset != null) OutlinedButton(onClick = onReset) { Text("Padrão do tema") }
+    }
+    Text("Matiz", color = t.sub, fontSize = 12.sp)
+    Slider(value = h, onValueChange = { h = it; onPick(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v))) }, valueRange = 0f..360f)
+    Text("Brilho", color = t.sub, fontSize = 12.sp)
+    Slider(value = v, onValueChange = { v = it; onPick(android.graphics.Color.HSVToColor(floatArrayOf(h, sat, v))) }, valueRange = 0f..1f)
 }

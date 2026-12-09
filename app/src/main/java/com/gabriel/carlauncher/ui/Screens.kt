@@ -7,6 +7,7 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,7 +114,7 @@ fun Context.openSettings(action: String) {
 
 @Composable
 fun CarApp(vm: MainVM) {
-    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
+    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb).withText(vm.textArgb)
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
@@ -132,7 +133,7 @@ fun CarApp(vm: MainVM) {
             androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
         ) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
-                Backdrop(t, vm.tab == Tab.INICIO)
+                Backdrop(t, vm.tab == Tab.INICIO, vm.bgMode, vm.color1, vm.color2, vm.bgSpeed)
                 Column(
                     Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 12.dp)
                 ) {
@@ -163,18 +164,40 @@ fun CarApp(vm: MainVM) {
 
 /** Fundo: dois brilhos suaves nas cores de destaque. */
 @Composable
-fun Backdrop(t: CarTheme, home: Boolean = false) {
-    Box(Modifier.fillMaxSize()) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(com.gabriel.carlauncher.R.drawable.bg_road), null,
-            Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                if (home) Brush.verticalGradient(listOf(t.bgBottom.copy(alpha = 0.10f), t.bgBottom.copy(alpha = 0.45f)))
-                else Brush.verticalGradient(listOf(t.bgTop.copy(alpha = 0.86f), t.bgBottom.copy(alpha = 0.94f)))
+fun Backdrop(t: CarTheme, home: Boolean, mode: Int, c1: Int, c2: Int, seconds: Float) {
+    if (mode == 0) {
+        Box(Modifier.fillMaxSize()) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.gabriel.carlauncher.R.drawable.bg_road), null,
+                Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop
             )
+            Box(
+                Modifier.fillMaxSize().background(
+                    if (home) Brush.verticalGradient(listOf(t.bgBottom.copy(alpha = 0.10f), t.bgBottom.copy(alpha = 0.45f)))
+                    else Brush.verticalGradient(listOf(t.bgTop.copy(alpha = 0.86f), t.bgBottom.copy(alpha = 0.94f)))
+                )
+            )
+        }
+        return
+    }
+    val a = Color(c1)
+    val b = Color(c2)
+    val f = if (mode == 2) {
+        val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "bg")
+        tr.animateFloat(
+            0f, 1f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween((seconds.coerceIn(1f, 60f) * 1000).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "bgf"
         )
+    } else null
+    Canvas(Modifier.fillMaxSize()) {
+        val k = f?.value ?: 0f
+        val top = androidx.compose.ui.graphics.lerp(a, b, k)
+        val bot = androidx.compose.ui.graphics.lerp(b, a, k)
+        drawRect(Brush.linearGradient(listOf(top, bot), start = Offset(0f, 0f), end = Offset(size.width, size.height)))
     }
 }
 

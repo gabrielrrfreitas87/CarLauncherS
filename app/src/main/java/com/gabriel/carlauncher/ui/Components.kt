@@ -201,7 +201,10 @@ fun ImgGauge(
     val col = if (danger) t.danger else t.accent
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val w = maxWidth.value
-        Image(painterResource(R.drawable.gauge), null, Modifier.fillMaxSize())
+        Image(
+            painterResource(R.drawable.gauge), null, Modifier.fillMaxSize(),
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(col, androidx.compose.ui.graphics.BlendMode.Modulate)
+        )
         Canvas(Modifier.fillMaxSize()) {
             val r = size.width * 0.275f
             val stroke = size.width * 0.016f

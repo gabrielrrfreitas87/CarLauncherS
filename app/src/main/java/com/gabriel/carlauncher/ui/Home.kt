@@ -156,7 +156,7 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         Canvas(Modifier.fillMaxSize()) {
                             val cx = size.width / 2f
-                            val cy = size.height * 0.80f
+                            val cy = size.height * 0.74f
                             val rx = size.width * 0.42f
                             val ry = size.height * 0.07f
                             drawOval(

@@ -119,3 +119,11 @@ fun CarTheme.withAccent(argb: Int): CarTheme =
         val c = Color(argb)
         copy(accent = c, accent2 = lerp(c, Color.White, 0.35f))
     }
+
+/** Cor de texto escolhida pelo usuário (0 = manter a do tema). */
+fun CarTheme.withText(argb: Int): CarTheme =
+    if (argb == 0) this
+    else {
+        val c = Color(argb)
+        copy(text = c, sub = c.copy(alpha = 0.7f))
+    }
