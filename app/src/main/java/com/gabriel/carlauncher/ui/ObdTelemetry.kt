@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -120,7 +121,7 @@ fun TelemetrySection(vm: MainVM, t: CarTheme, o: ObdState) {
             }
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
-                    .background(if (tel.recording) WarnColor else Brush.horizontalGradient(listOf(t.accent, t.accent2)))
+                    .background(Brush.horizontalGradient(if (tel.recording) listOf(WarnColor, WarnColor) else listOf(t.accent, t.accent2)))
                     .clickable { tel.toggleRecording() }.padding(horizontal = 5.dp),
                 contentAlignment = Alignment.Center
             ) {
