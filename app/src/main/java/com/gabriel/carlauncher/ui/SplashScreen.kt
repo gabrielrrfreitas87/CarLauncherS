@@ -13,6 +13,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.viewinterop.AndroidView
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,9 +61,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Animação de abertura: anel girando, logo aparecendo, frase e voz. Toque para pular. */
+/** Abertura clássica (reserva, se o vídeo não abrir). */
 @Composable
-fun SplashScreen(vm: MainVM) {
+fun ClassicSplash(vm: MainVM) {
     val ctx = LocalContext.current
     val t = Themes[6].withAccent(vm.accentArgb)
 
@@ -156,5 +165,94 @@ fun SplashScreen(vm: MainVM) {
                 )
             }
         }
+    }
+}
+
+/** Abertura: toca o vídeo (padrão ou escolhido), escreve a frase por cima e toca a voz. */
+@Composable
+fun SplashScreen(vm: MainVM) {
+    var failed by remember { mutableStateOf(false) }
+    if (failed) ClassicSplash(vm) else VideoSplash(vm) { failed = true }
+}
+
+@Composable
+private fun VideoSplash(vm: MainVM, onFail: () -> Unit) {
+    val ctx = LocalContext.current
+    val textA = remember { Animatable(0f) }
+    var started by remember { mutableStateOf(false) }
+    var ended by remember { mutableStateOf(false) }
+    var voiceDone by remember { mutableStateOf(false) }
+    val uri = remember(vm.splashVideo) {
+        Uri.parse(vm.splashVideo ?: "android.resource://" + ctx.packageName + "/" + R.raw.splash_intro)
+    }
+    val sound = remember { vm.splashSound }
+
+    LaunchedEffect(started) {
+        if (started) {
+            delay((vm.splashDelay * 1000).toLong())
+            launch { textA.animateTo(1f, tween(600)) }
+            Welcome.speak(ctx, vm.welcome, vm.welcomeAudio)
+            delay(400)
+            var n = 0
+            while (Welcome.busy() && n < 60) {
+                delay(100)
+                n++
+            }
+            voiceDone = true
+        }
+    }
+    LaunchedEffect(ended, voiceDone) {
+        if (ended && voiceDone) {
+            delay(500)
+            vm.splashShowing = false
+        }
+    }
+    DisposableEffect(Unit) { onDispose { Welcome.stop() } }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val vh = minOf(maxHeight, maxWidth * 9f / 16f)
+        val top = (maxHeight - vh) / 2
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { c ->
+                VideoView(c).apply {
+                    setOnPreparedListener { mp ->
+                        val v = if (sound) 1f else 0f
+                        mp.setVolume(v, v)
+                        started = true
+                    }
+                    setOnCompletionListener { ended = true }
+                    setOnErrorListener { _, _, _ ->
+                        onFail()
+                        true
+                    }
+                    setVideoURI(uri)
+                    start()
+                }
+            }
+        )
+        Box(
+            Modifier.align(Alignment.TopCenter).offset(y = top + vh * 0.865f).height(vh * 0.1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                vm.welcome.uppercase(),
+                color = Color.White,
+                fontSize = (vh.value * 0.062f).sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontStyle = FontStyle.Italic,
+                letterSpacing = 1.sp,
+                maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color.Black, blurRadius = 12f)),
+                modifier = Modifier.graphicsLayer { alpha = textA.value }
+            )
+        }
+        Box(
+            Modifier.fillMaxSize()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    Welcome.stop()
+                    vm.splashShowing = false
+                }
+        )
     }
 }

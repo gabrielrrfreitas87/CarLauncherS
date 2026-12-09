@@ -82,6 +82,15 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             vm.updateSplashLogo(uri.toString())
         }
     }
+    val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            vm.updateSplashVideo(uri.toString())
+        }
+    }
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             try {
@@ -138,15 +147,21 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 value = vm.welcome, onValueChange = { vm.updateWelcome(it.take(40)) },
                 label = { Text("Frase de boas-vindas") }, singleLine = true, modifier = Modifier.fillMaxWidth()
             )
+            SwitchRow("Manter o som do vídeo", vm.splashSound, t) { vm.updateSplashSound(it) }
+            Text("A frase e a voz entram em ${"%.1f".format(vm.splashDelay)} s", color = t.sub, fontSize = 13.sp)
+            Slider(
+                value = vm.splashDelay, onValueChange = { vm.updateSplashDelay(it) },
+                valueRange = 0f..10f
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { pickLogo.launch(arrayOf("image/*")) }) { Text("Escolher logo (Chevrolet)") }
-                if (vm.splashLogo != null) OutlinedButton(onClick = { vm.updateSplashLogo(null) }) { Text("Remover logo") }
+                Button(onClick = { pickVideo.launch(arrayOf("video/*")) }) { Text("Escolher vídeo") }
+                if (vm.splashVideo != null) OutlinedButton(onClick = { vm.updateSplashVideo(null) }) { Text("Voltar ao vídeo padrão") }
                 Button(onClick = { pickAudio.launch(arrayOf("audio/*")) }) { Text("Escolher áudio da voz") }
                 if (vm.welcomeAudio != null) OutlinedButton(onClick = { vm.updateWelcomeAudio(null) }) { Text("Voltar à voz do Kratos") }
                 OutlinedButton(onClick = { vm.splashShowing = true }) { Text("Testar abertura") }
             }
             Text(
-                "A voz padrão é o áudio do Kratos que já vem no app. Você pode escolher outro áudio.",
+                "A voz padrão é o áudio do Kratos que já vem no app. A frase acima aparece escrita no vídeo.",
                 color = t.sub, fontSize = 12.sp
             )
 

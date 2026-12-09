@@ -3,6 +3,7 @@ package com.gabriel.carlauncher
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -56,6 +57,9 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var welcome by mutableStateOf(sp.getString("welcome", "Bem-vindo ao Banguela")!!); private set
     var splashLogo by mutableStateOf(sp.getString("splashLogo", null)); private set
     var welcomeAudio by mutableStateOf(sp.getString("welcomeAudio", null)); private set
+    var splashVideo by mutableStateOf(sp.getString("splashVideo", null)); private set
+    var splashSound by mutableStateOf(sp.getBoolean("splashSound", true)); private set
+    var splashDelay by mutableFloatStateOf(sp.getFloat("splashDelay", 3.6f)); private set
     var splashShowing by mutableStateOf(sp.getBoolean("splash", true))
 
     // cor de destaque personalizada (0 = usar a do tema)
@@ -81,6 +85,9 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateSplashOn(v: Boolean) { splashOn = v; sp.edit().putBoolean("splash", v).apply() }
     fun updateWelcome(v: String) { welcome = v; sp.edit().putString("welcome", v).apply() }
     fun updateSplashLogo(v: String?) { splashLogo = v; sp.edit().putString("splashLogo", v).apply() }
+    fun updateSplashVideo(v: String?) { splashVideo = v; sp.edit().putString("splashVideo", v).apply() }
+    fun updateSplashSound(v: Boolean) { splashSound = v; sp.edit().putBoolean("splashSound", v).apply() }
+    fun updateSplashDelay(v: Float) { splashDelay = v; sp.edit().putFloat("splashDelay", v).apply() }
     fun updateWelcomeAudio(v: String?) { welcomeAudio = v; sp.edit().putString("welcomeAudio", v).apply() }
     fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent_v2", v).apply() }
     fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }

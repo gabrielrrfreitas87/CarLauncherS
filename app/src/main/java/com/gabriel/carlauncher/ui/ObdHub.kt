@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Favorite
@@ -93,7 +94,7 @@ fun ObdHubScreen(vm: MainVM, t: CarTheme, o: ObdState) {
 @Composable
 private fun HubHeader(vm: MainVM, t: CarTheme, o: ObdState, onConnect: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundBtn(androidx.compose.material.icons.Icons.Filled.ArrowBack, t, 44.dp) { vm.tab = com.gabriel.carlauncher.Tab.INICIO }
+        RoundBtn(Icons.Filled.ArrowBack, t, 44.dp) { vm.tab = com.gabriel.carlauncher.Tab.INICIO }
         Spacer(Modifier.width(12.dp))
         Column {
             Text("OBD2", color = t.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)

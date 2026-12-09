@@ -100,6 +100,13 @@ object Welcome {
         tts = null
     }
 
+    /** true enquanto a voz (áudio ou TTS) ainda está tocando. */
+    fun busy(): Boolean = try {
+        (mp?.isPlaying == true) || (tts?.isSpeaking == true)
+    } catch (_: Exception) {
+        false
+    }
+
     fun stop() {
         try { mp?.release() } catch (_: Exception) {}
         mp = null
