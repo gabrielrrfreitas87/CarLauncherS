@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -85,7 +86,7 @@ val Functions = listOf(
     Fn("tab:OBD", "OBD2", Icons.Filled.Speed),
     Fn("tab:VEICULO", "Veículo", Icons.Filled.DirectionsCar),
     Fn("tab:AJUSTES", "Ajustes", Icons.Filled.SettingsIcon),
-    Fn("act:apps", "Aplicativos", Icons.Filled.Apps),
+    Fn("act:apps", "Apps", Icons.Filled.Apps),
     Fn("act:phone", "Telefone", Icons.Filled.Phone),
     Fn("act:vol_up", "Volume +", Icons.Filled.VolumeUp),
     Fn("act:vol_down", "Volume −", Icons.Filled.VolumeDown),
@@ -136,7 +137,10 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
             Clock(t, big = false)
             Spacer(Modifier.weight(1f))
-            Text("BANGUELA", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp, fontFamily = Orbitron)
+            Text(
+                "BANGUELA", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp, fontFamily = Orbitron,
+                modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { vm.tab = Tab.INICIO; vm.themeEditor = true })
+            )
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(8.dp).clip(CircleShape).background(if (o.connected) t.accent else t.sub))
             Spacer(Modifier.width(6.dp))
@@ -177,52 +181,50 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
             }
         }
 
-        // barra inferior
+        // barra inferior (todos os botões com ícone + nome, alinhados)
         Row(
             Modifier.fillMaxWidth().height(64.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Glass(
-                t, Modifier.width(56.dp).fillMaxHeight(), radius = 18.dp,
-                onClick = { runShortcut("act:vol_down", vm, ctx) }
-            ) { Icon(Icons.Filled.VolumeDown, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(26.dp)) }
+            DockCell(Modifier.width(64.dp), t, "Vol −", Icons.Filled.VolumeDown, null, { runShortcut("act:vol_down", vm, ctx) }, {})
             for (i in 0..6) {
                 val id = vm.shortcuts.getOrElse(i) { "act:apps" }
                 val fn = Functions.firstOrNull { it.id == id }
                 val app = if (id.startsWith("pkg:")) vm.apps.firstOrNull { "pkg:" + it.pkg == id } else null
                 val missing = id.startsWith("pkg:") && app == null
-                Glass(
-                    t,
-                    Modifier.weight(1f).fillMaxHeight().combinedClickable(
-                        onClick = { if (missing) vm.drawerOpen = true else runShortcut(id, vm, ctx) },
-                        onLongClick = { editing = i }
-                    ),
-                    radius = 18.dp
-                ) {
-                    Column(
-                        Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        if (app != null) Image(app.icon, null, Modifier.size(28.dp))
-                        else Icon(fn?.icon ?: Icons.Filled.Apps, null, tint = t.accent, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            app?.label ?: fn?.label ?: "Aplicativos", color = t.sub, fontSize = 11.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                DockCell(
+                    Modifier.weight(1f), t, app?.label ?: fn?.label ?: "Apps", fn?.icon ?: Icons.Filled.Apps, app?.icon,
+                    { if (missing) vm.drawerOpen = true else runShortcut(id, vm, ctx) }, { editing = i }
+                )
             }
-            Glass(
-                t, Modifier.width(56.dp).fillMaxHeight(), radius = 18.dp,
-                onClick = { runShortcut("act:vol_up", vm, ctx) }
-            ) { Icon(Icons.Filled.VolumeUp, null, tint = t.accent, modifier = Modifier.align(Alignment.Center).size(26.dp)) }
+            DockCell(Modifier.width(64.dp), t, "Vol +", Icons.Filled.VolumeUp, null, { runShortcut("act:vol_up", vm, ctx) }, {})
         }
     }
 
     if (editing >= 0) ShortcutPicker(vm, editing) { editing = -1 }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockCell(
+    modifier: Modifier, t: CarTheme, label: String, icon: ImageVector, appIcon: ImageBitmap?,
+    onClick: () -> Unit, onLong: () -> Unit
+) {
+    Glass(t, modifier.fillMaxHeight().combinedClickable(onClick = onClick, onLongClick = onLong), radius = 18.dp) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                if (appIcon != null) Image(appIcon, null, Modifier.size(28.dp))
+                else Icon(icon, null, tint = t.accent, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.height(3.dp))
+            Text(label, color = t.sub, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** Player minimalista: ‹ nome da música › — toque no nome para tocar/pausar. */
@@ -249,7 +251,7 @@ private fun MusicStrip(vm: MainVM, t: CarTheme, m: MediaInfo, modifier: Modifier
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                if (m.permission) m.title else "Toque para liberar a mídia",
+                if (m.permission) m.title else "Liberar mídia",
                 color = t.text, fontSize = 21.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )

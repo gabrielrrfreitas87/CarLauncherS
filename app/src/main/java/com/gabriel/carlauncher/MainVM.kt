@@ -68,6 +68,9 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     var color2 by mutableIntStateOf(sp.getInt("color2", 0xFF1E5BFF.toInt())); private set
     var textArgb by mutableIntStateOf(sp.getInt("textColor", 0)); private set
     var bgSpeed by mutableFloatStateOf(sp.getFloat("bgSpeed", 6f)); private set
+    var lineArgb by mutableIntStateOf(sp.getInt("lineColor", 0)); private set
+    var cardArgb by mutableIntStateOf(sp.getInt("cardColor", 0)); private set
+    var themeEditor by mutableStateOf(false)
     var accentArgb by mutableIntStateOf(sp.getInt("accent_v2", 0)); private set
 
     var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
@@ -99,6 +102,8 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateColor2(v: Int) { color2 = v; sp.edit().putInt("color2", v).apply() }
     fun updateTextColor(v: Int) { textArgb = v; sp.edit().putInt("textColor", v).apply() }
     fun updateBgSpeed(v: Float) { bgSpeed = v; sp.edit().putFloat("bgSpeed", v).apply() }
+    fun updateLine(v: Int) { lineArgb = v; sp.edit().putInt("lineColor", v).apply() }
+    fun updateCard(v: Int) { cardArgb = v; sp.edit().putInt("cardColor", v).apply() }
     fun updateAccent(v: Int) { accentArgb = v; sp.edit().putInt("accent_v2", v).apply() }
     fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
     fun updateShortcut(i: Int, id: String) {

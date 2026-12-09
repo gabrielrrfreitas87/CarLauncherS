@@ -1,6 +1,7 @@
 package com.gabriel.carlauncher.ui
 
 import android.content.Intent
+import com.gabriel.carlauncher.Tab
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -135,22 +136,8 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             )
 
             Section("Fundo e cores", t)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("Estrada", vm.bgMode == 0, t) { vm.updateBgMode(0) }
-                Chip("Gradiente", vm.bgMode == 1, t) { vm.updateBgMode(1) }
-                Chip("Animado", vm.bgMode == 2, t) { vm.updateBgMode(2) }
-            }
-            if (vm.bgMode != 0) {
-                ColorPicker("Cor 1", vm.color1, t, { vm.updateColor1(it) }, null)
-                ColorPicker("Cor 2", vm.color2, t, { vm.updateColor2(it) }, null)
-            } else {
-                Text("Escolha Gradiente ou Animado para usar a Cor 1 e a Cor 2 no fundo.", color = t.sub, fontSize = 13.sp)
-            }
-            if (vm.bgMode == 2) {
-                Text("Troca entre as cores a cada ${"%.0f".format(vm.bgSpeed)} s", color = t.sub, fontSize = 13.sp)
-                Slider(value = vm.bgSpeed, onValueChange = { vm.updateBgSpeed(it) }, valueRange = 2f..20f)
-            }
-            ColorPicker("Cor do texto (fontes)", if (vm.textArgb == 0) t.text.toArgb() else vm.textArgb, t, { vm.updateTextColor(it) }, { vm.updateTextColor(0) })
+            Text("Edite destaque, fundo (Cor 1 e Cor 2, com fundo animado), linhas, botões e texto vendo o resultado na hora. Dica: segure o nome BANGUELA na tela inicial para abrir o editor.", color = t.sub, fontSize = 13.sp)
+            Button(onClick = { vm.tab = Tab.INICIO; vm.themeEditor = true }) { Text("Abrir editor de tema") }
 
             Section("Tela inicial", t)
             Text("Segure um dos 7 atalhos da tela inicial para trocar a função (tela, app, volume, Wi-Fi...).", color = t.sub, fontSize = 13.sp)

@@ -114,7 +114,7 @@ fun Context.openSettings(action: String) {
 
 @Composable
 fun CarApp(vm: MainVM) {
-    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb).withText(vm.textArgb)
+    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb).withText(vm.textArgb).withLine(vm.lineArgb).withCard(vm.cardArgb)
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
@@ -155,6 +155,7 @@ fun CarApp(vm: MainVM) {
                         }
                     }
                 }
+                if (vm.themeEditor) ThemeEditor(vm, t)
                 if (vm.drawerOpen) Drawer(vm, t)
                 if (vm.splashShowing) SplashScreen(vm)
             }
@@ -195,9 +196,41 @@ fun Backdrop(t: CarTheme, home: Boolean, mode: Int, c1: Int, c2: Int, seconds: F
     } else null
     Canvas(Modifier.fillMaxSize()) {
         val k = f?.value ?: 0f
+        val w = size.width
+        val h = size.height
         val top = androidx.compose.ui.graphics.lerp(a, b, k)
         val bot = androidx.compose.ui.graphics.lerp(b, a, k)
-        drawRect(Brush.linearGradient(listOf(top, bot), start = Offset(0f, 0f), end = Offset(size.width, size.height)))
+        drawRect(Brush.linearGradient(listOf(top, bot), start = Offset(0f, 0f), end = Offset(w, h)))
+        if (f != null) {
+            // brilhos suaves que andam pela tela
+            drawRect(
+                Brush.radialGradient(
+                    listOf(b.copy(alpha = 0.35f), Color.Transparent),
+                    center = Offset(w * (0.15f + 0.7f * k), h * 0.30f), radius = w * 0.45f
+                )
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(a.copy(alpha = 0.30f), Color.Transparent),
+                    center = Offset(w * (0.85f - 0.7f * k), h * 0.85f), radius = w * 0.40f
+                )
+            )
+            // faixas de luz diagonais (formas retas, para não ficar tudo redondo)
+            val bw = w * 0.10f
+            for (n in 0..2) {
+                val x = ((k * 0.5f + n * 0.37f) % 1.3f - 0.15f) * w
+                val path = Path().apply {
+                    moveTo(x, 0f); lineTo(x + bw, 0f); lineTo(x + bw - h * 0.45f, h); lineTo(x - h * 0.45f, h); close()
+                }
+                drawPath(
+                    path,
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.07f), Color.Transparent),
+                        startX = x - h * 0.45f, endX = x + bw
+                    )
+                )
+            }
+        }
     }
 }
 

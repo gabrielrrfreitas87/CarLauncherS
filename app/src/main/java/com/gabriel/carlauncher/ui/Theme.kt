@@ -94,13 +94,21 @@ val Orbitron = FontFamily(
     Font(R.font.orbitron_bold, FontWeight.Bold)
 )
 
+val MontserratBold = FontFamily(
+    Font(R.font.montserrat_bold, FontWeight.Normal),
+    Font(R.font.montserrat_bold, FontWeight.Medium),
+    Font(R.font.montserrat_bold, FontWeight.SemiBold),
+    Font(R.font.montserrat_bold, FontWeight.Bold)
+)
+
 val Fonts = listOf(
     "Padrão" to Montserrat,
     "Orbitron" to Orbitron,
     "Sans" to androidx.compose.ui.text.font.FontFamily.SansSerif,
     "Serifada" to androidx.compose.ui.text.font.FontFamily.Serif,
     "Mono" to androidx.compose.ui.text.font.FontFamily.Monospace,
-    "Cursiva" to androidx.compose.ui.text.font.FontFamily.Cursive
+    "Cursiva" to androidx.compose.ui.text.font.FontFamily.Cursive,
+    "Montserrat Bold" to MontserratBold
 )
 
 val CarColors = listOf(
@@ -127,3 +135,7 @@ fun CarTheme.withText(argb: Int): CarTheme =
         val c = Color(argb)
         copy(text = c, sub = c.copy(alpha = 0.7f))
     }
+
+fun CarTheme.withLine(argb: Int): CarTheme = if (argb == 0) this else copy(cardBorder = Color(argb))
+
+fun CarTheme.withCard(argb: Int): CarTheme = if (argb == 0) this else copy(card = Color(argb))

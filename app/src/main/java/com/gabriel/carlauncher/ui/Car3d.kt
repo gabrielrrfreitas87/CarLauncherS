@@ -176,7 +176,7 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
         val fov = 35f
         val dist = max(5.9f, 1.12f + 2.45f / (0.315f * aspect))
         val pitch = Math.toRadians(11.0)
-        val eyeY = 0.9f + dist * sin(pitch).toFloat()
+        val eyeY = 0.55f + dist * sin(pitch).toFloat()
         val eyeZ = dist * cos(pitch).toFloat()
         val proj = FloatArray(16)
         val view = FloatArray(16)
@@ -184,7 +184,7 @@ class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
         val vp = FloatArray(16)
         val mvp = FloatArray(16)
         Matrix.perspectiveM(proj, 0, fov, aspect, 0.5f, 60f)
-        Matrix.setLookAtM(view, 0, 0f, eyeY, eyeZ, 0f, 0.9f, 0f, 0f, 1f, 0f)
+        Matrix.setLookAtM(view, 0, 0f, eyeY, eyeZ, 0f, 0.55f, 0f, 0f, 1f, 0f)
         Matrix.setIdentityM(model, 0)
         Matrix.rotateM(model, 0, yaw, 0f, 1f, 0f)
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
@@ -264,7 +264,7 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
 fun CarPanel(vm: MainVM, t: CarTheme, modifier: Modifier = Modifier, showSpeed: Boolean = false, speed: Int? = null) {
     Box(modifier) {
         // a superfície 3D fica por cima da janela; some quando a gaveta ou a abertura estão abertas
-        if (!vm.drawerOpen && !vm.splashShowing) Car3dView(t, Modifier.fillMaxSize())
+        if (!vm.drawerOpen && !vm.splashShowing && !vm.themeEditor) Car3dView(t, Modifier.fillMaxSize())
         if (showSpeed) {
             Text(
                 (speed?.toString() ?: "--") + " km/h", color = t.text, fontSize = 18.sp,
