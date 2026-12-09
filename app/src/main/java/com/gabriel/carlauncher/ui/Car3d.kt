@@ -101,9 +101,12 @@ void main() {
 }
 """
 
+/** Última posição do carro, mantida entre telas. */
+private var savedYaw = 35f
+
 class Car3dRenderer(private val ctx: Context) : GLSurfaceView.Renderer {
-    @Volatile var yaw = 35f
-    @Volatile var spin = true
+    @Volatile var yaw = savedYaw
+    @Volatile var spin = false
     @Volatile var headlights = false
     @Volatile var taillights = false
     @Volatile var accent = floatArrayOf(0.9f, 0.7f, 0.3f)
@@ -239,10 +242,11 @@ fun Car3dView(t: CarTheme, modifier: Modifier = Modifier) {
                         }
                         MotionEvent.ACTION_MOVE -> {
                             renderer.yaw += (e.x - lastX) * 0.4f
+                            savedYaw = renderer.yaw
                             lastX = e.x
                         }
                         MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                            v.postDelayed({ renderer.spin = true }, 3000)
+                            
                         }
                     }
                     true
