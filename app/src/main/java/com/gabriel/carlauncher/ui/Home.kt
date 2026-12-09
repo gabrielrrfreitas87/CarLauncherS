@@ -168,7 +168,7 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
                     "tab:VEICULO" -> "VEÍCULO"
                     "tab:AJUSTES" -> "AJUSTES"
                     "act:phone" -> "TELEFONE"
-                    else -> id.substringAfterLast(':').uppercase().take(10)
+                    else -> vm.apps.firstOrNull { it.pkg == id.removePrefix("app:") }?.label ?: id.substringAfterLast(':').uppercase().take(10)
                 }
                 val icon = when (id) {
                     "tab:MIDIA" -> Icons.Filled.MusicNote
