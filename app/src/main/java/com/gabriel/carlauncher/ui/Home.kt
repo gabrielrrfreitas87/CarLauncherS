@@ -36,6 +36,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,17 +59,148 @@ import com.gabriel.carlauncher.MainVM
 import com.gabriel.carlauncher.Tab
 import com.gabriel.carlauncher.media.MediaInfo
 import com.gabriel.carlauncher.obd.ObdState
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    val layout = if (vm.layoutOverride >= 0) vm.layoutOverride else t.layoutStyle
-    when (layout) {
-        1 -> LoungeHome(vm, t, o, m)
-        2 -> ApexHome(vm, t, o, m)
-        else -> OrbitHome(vm, t, o, m)
+    val context = LocalContext.current
+    var saver by remember { mutableStateOf(false) }
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = Date()
+            delay(1000)
+        }
+    }
+    val clock = remember { SimpleDateFormat("HH:mm", Locale("pt", "BR")) }
+    if (saver) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable { saver = false }.padding(34.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(clock.format(now), color = Color.White, fontSize = 76.sp, fontWeight = FontWeight.Light, letterSpacing = 2.sp)
+                    Text(SimpleDateFormat("EEEE, dd 'de' MMMM", Locale("pt", "BR")).format(now).uppercase(), color = Color(0xFF89919D), fontSize = 15.sp, letterSpacing = 3.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Text("TOQUE PARA VOLTAR", color = Color(0xFF48515D), fontSize = 10.sp, letterSpacing = 3.sp)
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.DirectionsCar, null, tint = Color(0xFF303945), modifier = Modifier.fillMaxWidth().height(180.dp))
+                }
+            }
+        }
+        return
+    }
+    val maps = vm.apps.firstOrNull { it.pkg == "com.google.android.apps.maps" } ?: vm.apps.firstOrNull { it.pkg == "com.waze" }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(clock.format(now), color = t.text, fontSize = 42.sp, fontWeight = FontWeight.Light, letterSpacing = 1.sp, modifier = Modifier.clickable { saver = true })
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f).clickable { saver = true }) {
+                Text(SimpleDateFormat("EEE, dd MMM", Locale("pt", "BR")).format(now).uppercase(), color = t.sub, fontSize = 12.sp, letterSpacing = 2.sp)
+                Text("BANGUELA  /  DRIVE SYSTEM", color = t.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            }
+            Text(if (o.connected && !o.demo) "OBD ONLINE" else if (o.demo) "DEMO OBD" else "OBD OFFLINE", color = if (o.connected && !o.demo) t.accent else t.sub, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HomePanel(t, Modifier.weight(0.88f).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Eyebrow("NOW PLAYING  /  MEDIA", t)
+                            Text(if (m.hasSession) m.title else "Sua música", color = t.text, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(if (m.artist.isNotBlank()) m.artist else if (!m.permission) "Acesso à mídia necessário" else "Aguardando reprodução", color = t.sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Album(m, t, 112.dp)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Eyebrow(if (m.playing) "PLAYING" else "PLAYER READY", t)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                                val bars = listOf(9,17,12,25,15,30,18,11,23,14,28,17,10,22,15,26,12,19,29,13,21,10,25,16)
+                                bars.forEach { h ->
+                                    Box(Modifier.width(4.dp).height((if (m.playing) h else 4).dp).clip(RoundedCornerShape(4.dp)).background(t.accent.copy(alpha = if (m.playing) .9f else .35f)))
+                                }
+                            }
+                        }
+                        IconButton(onClick = { vm.prev() }) { Text("◀|", color = t.text, fontSize = 18.sp) }
+                        Box(Modifier.size(58.dp).clip(CircleShape).background(Brush.linearGradient(listOf(t.accent, t.accent2))).clickable { vm.playPause() }, contentAlignment = Alignment.Center) {
+                            Text(if (m.playing) "Ⅱ" else "▶", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                        }
+                        IconButton(onClick = { vm.next() }) { Text("|▶", color = t.text, fontSize = 18.sp) }
+                    }
+                }
+            }
+            HomePanel(t, Modifier.weight(1.12f).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Eyebrow("NAVIGATION", t)
+                            Text("Sua próxima rota", color = t.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                            Text(maps?.label ?: "Google Maps / Waze", color = t.sub, fontSize = 12.sp)
+                        }
+                        Icon(Icons.Filled.Navigation, null, tint = t.accent, modifier = Modifier.size(34.dp))
+                    }
+                    Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF101923)).border(1.dp, t.cardBorder, RoundedCornerShape(18.dp)).clickable {
+                        if (maps != null) vm.launch(maps.pkg) else vm.tab = Tab.NAV
+                    }, contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Filled.Map, null, tint = t.accent, modifier = Modifier.size(44.dp))
+                            Text(if (maps != null) "ABRIR " + maps.label.uppercase() else "CONFIGURAR NAVEGAÇÃO", color = t.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text("Toque para iniciar a navegação", color = t.sub, fontSize = 11.sp)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Metric("VELOCIDADE", o.speed?.toString() ?: "--", "km/h", t, Modifier.weight(1f))
+                        Metric("ROTAÇÃO", o.rpm?.toString() ?: "----", "rpm", t, Modifier.weight(1f))
+                        Metric("ÁGUA", o.coolant?.toString() ?: "--", "°C", t, Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(66.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            vm.shortcuts.take(5).forEach { id ->
+                val label = when (id) {
+                    "tab:MIDIA" -> "MÚSICA"
+                    "tab:NAV" -> "MAPS"
+                    "tab:OBD" -> "OBD2"
+                    "tab:VEICULO" -> "VEÍCULO"
+                    "tab:AJUSTES" -> "AJUSTES"
+                    "act:phone" -> "TELEFONE"
+                    else -> id.substringAfterLast(':').uppercase().take(10)
+                }
+                val icon = when (id) {
+                    "tab:MIDIA" -> Icons.Filled.MusicNote
+                    "tab:NAV" -> Icons.Filled.Navigation
+                    "tab:OBD" -> Icons.Filled.Speed
+                    "tab:VEICULO" -> Icons.Filled.DirectionsCar
+                    "tab:AJUSTES" -> Icons.Filled.Tune
+                    else -> Icons.Filled.Radio
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(t.card).border(1.dp, t.cardBorder, RoundedCornerShape(16.dp)).clickable {
+                    when (id) {
+                        "tab:MIDIA" -> vm.tab = Tab.MIDIA
+                        "tab:NAV" -> vm.tab = Tab.NAV
+                        "tab:OBD" -> vm.tab = Tab.OBD
+                        "tab:VEICULO" -> vm.tab = Tab.VEICULO
+                        "tab:AJUSTES" -> vm.tab = Tab.AJUSTES
+                        "act:phone" -> try { context.startActivity(Intent(Intent.ACTION_DIAL)) } catch (_: Exception) { }
+                        else -> vm.apps.firstOrNull { it.pkg == id.removePrefix("app:") }?.let { vm.launch(it.pkg) }
+                    }
+                }, contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(icon, null, tint = t.accent, modifier = Modifier.size(21.dp))
+                        Text(label, color = t.text, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            Box(Modifier.width(58.dp).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(t.accent, t.accent2))).clickable { vm.tab = Tab.AJUSTES }, contentAlignment = Alignment.Center) {
+                Text("+", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Light)
+            }
+        }
     }
 }
-
 @Composable
 private fun OrbitHome(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
     val context = LocalContext.current
