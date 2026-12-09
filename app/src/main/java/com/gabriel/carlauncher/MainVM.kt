@@ -92,7 +92,11 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         updateAccent(0); updateAccent2(0); updateTexture("theme"); updateGradient(true); updateLayout(-1); updateFont(0)
     }
     fun updateShortcut(i: Int, id: String) {
-        shortcuts = shortcuts.toMutableList().also { if (i in it.indices) it[i] = id }
+        if (i !in 0..4) return
+        val next = shortcuts.toMutableList()
+        while (next.size <= i) next.add("tab:AJUSTES")
+        next[i] = id
+        shortcuts = next
         sp.edit().putString("shortcuts", shortcuts.joinToString(",")).apply()
     }
     fun updateFont(i: Int) { font = i; sp.edit().putInt("font", i).apply() }
