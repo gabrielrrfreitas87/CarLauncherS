@@ -3,6 +3,9 @@ package com.gabriel.carlauncher.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.gabriel.carlauncher.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,5 +180,43 @@ fun GlowIcon(icon: ImageVector, t: CarTheme, size: Dp) {
             drawCircle(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.45f), Color.Transparent)))
         }
         Icon(icon, null, tint = t.accent, modifier = Modifier.size(size))
+    }
+}
+
+
+/** Marcador com a arte do velocímetro futurista, valor em Orbitron e arco de progresso. */
+@Composable
+fun ImgGauge(
+    value: Float?,
+    min: Float,
+    max: Float,
+    unit: String,
+    t: CarTheme,
+    modifier: Modifier = Modifier,
+    redFrom: Float? = null
+) {
+    val target = if (value == null) 0f else ((value - min) / (max - min)).coerceIn(0f, 1f)
+    val prog by animateFloatAsState(target, tween(450), label = "imgGauge")
+    val danger = redFrom != null && value != null && value >= redFrom
+    val col = if (danger) t.danger else t.accent
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val w = maxWidth.value
+        Image(painterResource(R.drawable.gauge), null, Modifier.fillMaxSize())
+        Canvas(Modifier.fillMaxSize()) {
+            val r = size.width * 0.275f
+            val stroke = size.width * 0.016f
+            val tl = Offset(size.width / 2 - r, size.height / 2 - r)
+            val sz = Size(r * 2, r * 2)
+            drawArc(col.copy(alpha = 0.18f), 150f, 240f, false, tl, sz, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (prog > 0.001f) drawArc(col, 150f, 240f * prog, false, tl, sz, style = Stroke(stroke, cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                value?.toInt()?.toString() ?: "--", color = if (danger) t.danger else t.accent,
+                fontSize = (w * 0.15f).sp, fontWeight = FontWeight.Bold,
+                fontFamily = Orbitron
+            )
+            Text(unit, color = t.sub, fontSize = (w * 0.065f).sp)
+        }
     }
 }

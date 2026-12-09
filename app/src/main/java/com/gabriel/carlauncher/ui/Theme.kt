@@ -2,6 +2,10 @@ package com.gabriel.carlauncher.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.gabriel.carlauncher.R
 
 data class CarTheme(
     val name: String,
@@ -78,8 +82,21 @@ val Themes = listOf(
     )
 )
 
+val Montserrat = FontFamily(
+    Font(R.font.montserrat_regular, FontWeight.Normal),
+    Font(R.font.montserrat_medium, FontWeight.Medium),
+    Font(R.font.montserrat_semibold, FontWeight.SemiBold),
+    Font(R.font.montserrat_bold, FontWeight.Bold)
+)
+
+val Orbitron = FontFamily(
+    Font(R.font.orbitron_regular, FontWeight.Normal),
+    Font(R.font.orbitron_bold, FontWeight.Bold)
+)
+
 val Fonts = listOf(
-    "Padrão" to androidx.compose.ui.text.font.FontFamily.Default,
+    "Padrão" to Montserrat,
+    "Orbitron" to Orbitron,
     "Sans" to androidx.compose.ui.text.font.FontFamily.SansSerif,
     "Serifada" to androidx.compose.ui.text.font.FontFamily.Serif,
     "Mono" to androidx.compose.ui.text.font.FontFamily.Monospace,

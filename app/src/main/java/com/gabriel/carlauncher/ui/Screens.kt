@@ -132,7 +132,7 @@ fun CarApp(vm: MainVM) {
             androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
         ) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
-                Backdrop(t)
+                Backdrop(t, vm.tab == Tab.INICIO)
                 Column(
                     Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 12.dp)
                 ) {
@@ -163,32 +163,18 @@ fun CarApp(vm: MainVM) {
 
 /** Fundo: dois brilhos suaves nas cores de destaque. */
 @Composable
-fun Backdrop(t: CarTheme) {
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val a = if (t.light) 0.25f else 0.16f
-        drawRect(
-            Brush.radialGradient(
-                listOf(t.accent.copy(alpha = a), Color.Transparent),
-                center = Offset(w * 0.12f, h * 0.05f), radius = w * 0.55f
+fun Backdrop(t: CarTheme, home: Boolean = false) {
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(com.gabriel.carlauncher.R.drawable.bg_road), null,
+            Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                if (home) Brush.verticalGradient(listOf(t.bgBottom.copy(alpha = 0.10f), t.bgBottom.copy(alpha = 0.45f)))
+                else Brush.verticalGradient(listOf(t.bgTop.copy(alpha = 0.86f), t.bgBottom.copy(alpha = 0.94f)))
             )
         )
-        drawRect(
-            Brush.radialGradient(
-                listOf(t.accent2.copy(alpha = a * 0.8f), Color.Transparent),
-                center = Offset(w * 0.95f, h * 1.0f), radius = w * 0.5f
-            )
-        )
-        val mt = androidx.compose.ui.graphics.Path().apply {
-            moveTo(0f, h * 0.78f)
-            lineTo(w * 0.10f, h * 0.62f); lineTo(w * 0.18f, h * 0.70f); lineTo(w * 0.30f, h * 0.50f)
-            lineTo(w * 0.40f, h * 0.68f); lineTo(w * 0.52f, h * 0.55f); lineTo(w * 0.64f, h * 0.72f)
-            lineTo(w * 0.76f, h * 0.52f); lineTo(w * 0.88f, h * 0.68f); lineTo(w, h * 0.58f)
-            lineTo(w, h); lineTo(0f, h); close()
-        }
-        drawPath(mt, Brush.verticalGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), startY = h * 0.5f, endY = h))
-        drawPath(mt, t.accent.copy(alpha = 0.25f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
     }
 }
 
@@ -204,7 +190,7 @@ fun Clock(t: CarTheme, big: Boolean = true) {
     val date = now.format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", Locale("pt", "BR")))
         .replaceFirstChar { it.uppercase() }
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(time, color = t.text, fontSize = if (big) 40.sp else 26.sp, fontWeight = FontWeight.Bold)
+        Text(time, color = t.text, fontSize = if (big) 40.sp else 26.sp, fontWeight = FontWeight.Bold, fontFamily = Orbitron)
         Spacer(Modifier.width(10.dp))
         Text(date, color = t.sub, fontSize = if (big) 14.sp else 12.sp, modifier = Modifier.padding(bottom = if (big) 7.dp else 4.dp))
     }

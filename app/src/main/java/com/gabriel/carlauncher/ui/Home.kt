@@ -134,7 +134,7 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
             Clock(t, big = false)
             Spacer(Modifier.weight(1f))
-            Text("BANGUELA", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+            Text("BANGUELA", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp, fontFamily = Orbitron)
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(8.dp).clip(CircleShape).background(if (o.connected) t.accent else t.sub))
             Spacer(Modifier.width(6.dp))
@@ -143,30 +143,11 @@ fun HomeScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
 
         // marcadores + carro na estrada
         Row(Modifier.fillMaxWidth().weight(1.1f), verticalAlignment = Alignment.CenterVertically) {
-            ArcGauge(o.speed?.toFloat(), 0f, 240f, "", "km/h", t, Modifier.fillMaxHeight().aspectRatio(1f).padding(4.dp))
+            ImgGauge(o.speed?.toFloat(), 0f, 240f, "km/h", t, Modifier.fillMaxHeight().aspectRatio(1f))
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val vx = w / 2f
-                    val vy = h * 0.35f
-                    for (i in -4..4) {
-                        drawLine(
-                            Brush.verticalGradient(listOf(Color.Transparent, t.accent.copy(alpha = 0.55f)), startY = vy, endY = h),
-                            Offset(vx + i * 6f, vy), Offset(vx + i * w * 0.14f, h), strokeWidth = 2f
-                        )
-                    }
-                    for (k in 1..5) {
-                        val y = vy + (h - vy) * (k / 5f) * (k / 5f)
-                        drawLine(t.accent.copy(alpha = 0.25f), Offset(0f, y), Offset(w, y), strokeWidth = 1.5f)
-                    }
-                }
                 CarPanel(vm, t, Modifier.fillMaxSize(), showSpeed = false)
             }
-            ArcGauge(
-                o.rpm?.toFloat(), 0f, 8000f, "", "rpm", t,
-                Modifier.fillMaxHeight().aspectRatio(1f).padding(4.dp), redFrom = 6500f
-            )
+            ImgGauge(o.rpm?.toFloat(), 0f, 8000f, "rpm", t, Modifier.fillMaxHeight().aspectRatio(1f), redFrom = 6500f)
         }
 
         // três cartões
