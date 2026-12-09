@@ -135,15 +135,15 @@ fun CarApp(vm: MainVM) {
         androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
       ) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
-            if (t.name == "ChatGPT Carbon") {
+            if (t.name == "Fúria") {
                 Image(
                     painter = painterResource(R.drawable.carbon_fiber),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = 0.88f
+                    alpha = 0.52f
                 )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99030A15), Color(0xD9020710)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xB2030A15), Color(0xE8020710)))))
             } else {
                 Backdrop(t)
             }

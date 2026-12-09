@@ -107,7 +107,7 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             )
 
             Section("Tela de início", t)
-            SwitchRow("Mostrar o carro em 3D (em vez da foto)", vm.car3d, t) { vm.updateCar3d(it) }
+            Text("A tela inicial utiliza o painel Fúria sem renderização 3D para priorizar desempenho e legibilidade.", color = t.sub, fontSize = 13.sp)
 
             Section("Fonte", t)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

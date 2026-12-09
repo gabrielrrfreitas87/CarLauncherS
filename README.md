@@ -55,3 +55,16 @@ Launcher Android para central multimídia de carro: painel de status, gauges, m�
 - **Tema Banguela** (preto e dourado, padrão), **tela Início** (mídia, navegação, atalhos) e **fonte** escolhível em Ajustes.
 - **Carro 3D** (Celta preto) na tela Início: botão Foto/3D no painel do carro; arraste para girar; faróis e lanternas acendem.
 - Atalhos da tela Início personalizáveis (segure para trocar); equalizador removido.
+
+## Fúria Edition — atualização de interface
+
+- A tela inicial foi redesenhada sem o painel/renderização 3D do Celta.
+- Novo painel multimídia com capa, faixa, artista, progresso e controles de reprodução.
+- Atalhos funcionais para Navegação, Aplicativos, OBD2 e Veículo.
+- Indicadores compactos de áudio, veículo e conexão OBD2.
+- Temas reduzidos a Noite, Banguela e Fúria.
+- Fúria usa a textura de fibra de carbono já incluída no projeto.
+- A preferência antiga de tema é normalizada para o intervalo dos três temas.
+- O 3D fica desativado por padrão para reduzir uso de GPU e memória na central de 2 GB.
+
+A compilação deve ser validada pelo workflow GitHub Actions do repositório.

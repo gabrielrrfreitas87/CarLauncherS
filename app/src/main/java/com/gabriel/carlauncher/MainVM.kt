@@ -46,7 +46,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     ); private set
 
     // aparência
-    var themeIdx by mutableIntStateOf(sp.getInt("theme", 7)); private set
+    var themeIdx by mutableIntStateOf(sp.getInt("theme", 2).coerceIn(0, 2)); private set
     var brand by mutableStateOf(sp.getString("brand", "CELTA")!!); private set
     var carColor by mutableIntStateOf(sp.getInt("carColor", 0)); private set
     var photo by mutableStateOf(sp.getString("photo", null)); private set
@@ -61,7 +61,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     // cor de destaque personalizada (0 = usar a do tema)
     var accentArgb by mutableIntStateOf(sp.getInt("accent", 0)); private set
 
-    var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
+    var car3d by mutableStateOf(false); private set
     var shortcuts by mutableStateOf(
         sp.getString("shortcuts", "tab:MIDIA,tab:NAV,act:phone,tab:OBD")!!.split(",")
     ); private set
@@ -93,7 +93,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun cycleTheme() = setTheme((themeIdx + 1) % com.gabriel.carlauncher.ui.Themes.size)
     fun toggleLightDark() {
         val light = com.gabriel.carlauncher.ui.Themes[themeIdx].light
-        setTheme(if (light) 1 else 0)
+        setTheme(if (light) 0 else 1)
     }
     fun updateBrand(v: String) { brand = v; sp.edit().putString("brand", v).apply() }
     fun updateCarColor(i: Int) { carColor = i; sp.edit().putInt("carColor", i).apply() }
