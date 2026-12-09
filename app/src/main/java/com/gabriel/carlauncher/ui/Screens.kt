@@ -118,7 +118,8 @@ fun Context.openSettings(action: String) {
 
 @Composable
 fun CarApp(vm: MainVM) {
-    val t = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
+    val baseTheme = Themes[vm.themeIdx.coerceIn(0, Themes.lastIndex)].withAccent(vm.accentArgb)
+    val t = if (vm.accent2Argb != 0) baseTheme.copy(accent2 = Color(vm.accent2Argb)) else baseTheme
     val obd by vm.obd.state.collectAsStateWithLifecycle()
     val media by vm.media.collectAsStateWithLifecycle()
 
@@ -134,18 +135,23 @@ fun CarApp(vm: MainVM) {
       androidx.compose.material3.ProvideTextStyle(
         androidx.compose.ui.text.TextStyle(fontFamily = Fonts[vm.font.coerceIn(0, Fonts.lastIndex)].second)
       ) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop, t.bgBottom)))) {
-            if (t.name == "Fúria") {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(if (vm.gradientEnabled) listOf(t.bgTop, t.bgBottom) else listOf(t.bgTop, t.bgTop)))) {
+            val activeTexture = if (vm.texture == "theme") t.texture else vm.texture
+            if (activeTexture == "carbon") {
                 Image(
                     painter = painterResource(R.drawable.carbon_fiber),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
-                    alpha = 0.52f
+                    alpha = if (t.light) 0.10f else 0.22f
                 )
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xB2030A15), Color(0xE8020710)))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(t.bgTop.copy(alpha = .72f), t.bgBottom.copy(alpha = .94f)))))
             } else {
                 Backdrop(t)
+                when (activeTexture) {
+                    "brushed" -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .055f), Color.Transparent, Color.Black.copy(alpha = .12f)))))
+                    "matte" -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (t.light) .035f else .12f)))
+                }
             }
             Column(
                 Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 20.dp, vertical = 10.dp)
@@ -407,13 +413,35 @@ fun Drawer(vm: MainVM, t: CarTheme) {
 
 @Composable
 fun VehicleScreen(vm: MainVM, t: CarTheme, o: ObdState, m: MediaInfo) {
-    val ctx = LocalContext.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(.42f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             StatusCard(vm, t, o, Modifier.weight(1f).fillMaxWidth())
             MediaCard(vm, t, m, Modifier.fillMaxWidth().height(76.dp))
         }
-        CarPanel(vm, t, Modifier.weight(0.58f).fillMaxHeight(), showSpeed = false)
+        Column(Modifier.weight(.58f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("DADOS DO VEÍCULO", color = t.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VehicleValue("RPM", o.rpm?.toString() ?: "----", "rotações/min", t, Modifier.weight(1f))
+                VehicleValue("VELOCIDADE", o.speed?.toString() ?: "--", "km/h", t, Modifier.weight(1f))
+                VehicleValue("ÁGUA", o.coolant?.let { "$it °C" } ?: "-- °C", "temperatura", t, Modifier.weight(1f))
+            }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VehicleValue("TENSÃO", o.volt?.let { "%.1f V".format(it) } ?: "--.- V", "bateria", t, Modifier.weight(1f))
+                VehicleValue("CARGA", o.load?.let { "$it%" } ?: "--%", "motor", t, Modifier.weight(1f))
+                VehicleValue("COMBUSTÍVEL", o.fuel?.let { "%.0f%%".format(it) } ?: "--%", "estimativa", t, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun VehicleValue(label: String, value: String, detail: String, t: CarTheme, modifier: Modifier = Modifier) {
+    Glass(t, modifier) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Center) {
+            Text(label, color = t.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(value, color = t.text, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = t.sub, fontSize = 10.sp)
+        }
     }
 }
 

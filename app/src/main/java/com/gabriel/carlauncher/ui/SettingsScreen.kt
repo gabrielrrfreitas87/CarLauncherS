@@ -1,10 +1,6 @@
 package com.gabriel.carlauncher.ui
 
-import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,17 +59,8 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
     val ctx = LocalContext.current
     var devices by remember { mutableStateOf(vm.obd.pairedDevices()) }
 
-    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: Exception) {
-            }
-            vm.updatePhoto(uri.toString())
-        }
-    }
-
     var hue by remember { mutableFloatStateOf(200f) }
+    var category by remember { mutableStateOf(0) }
     val swatches = listOf(0xFFE8B04A, 0xFF38BDF8, 0xFF22D3EE, 0xFF34D399, 0xFFA3E635, 0xFFFBBF24, 0xFFFB923C, 0xFFF43F5E, 0xFFC084FC)
 
     Glass(t, Modifier.fillMaxSize()) {
@@ -81,39 +68,80 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Section("Tema", t)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Aparência", "Inicialização", "Veículo / OBD", "Sistema").forEachIndexed { i, title ->
+                    Chip(title, category == i, t) { category = i }
+                }
+            }
+            if (category == 0) {
+            Section("Temas prontos", t)
+            Text("Cada tema altera a identidade visual e a organização da tela inicial.", color = t.sub, fontSize = 12.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Themes.forEachIndexed { i, th -> Chip(th.name, vm.themeIdx == i, t) { vm.setTheme(i) } }
+                Themes.forEachIndexed { i, th -> Chip(th.name, vm.themeIdx == i, t) { vm.setTheme(i); vm.updateLayout(-1); vm.updateTexture("theme") } }
             }
 
-            Section("Cor de destaque (vale para o launcher e para a aba OBD2)", t)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Section("Personalização avançada · RGB", t)
+            val baseColor = if (vm.accentArgb == 0) t.accent else Color(vm.accentArgb)
+            val red = (baseColor.red * 255f).toInt().coerceIn(0, 255)
+            val green = (baseColor.green * 255f).toInt().coerceIn(0, 255)
+            val blue = (baseColor.blue * 255f).toInt().coerceIn(0, 255)
+            Text("Cor principal  #${"%02X%02X%02X".format(red, green, blue)}", color = t.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            listOf("Vermelho" to red, "Verde" to green, "Azul" to blue).forEachIndexed { index, pair ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(pair.first, color = t.sub, fontSize = 12.sp)
+                        Text(pair.second.toString(), color = t.text, fontSize = 12.sp)
+                    }
+                    Slider(value = pair.second.toFloat(), onValueChange = { value ->
+                        val values = intArrayOf(red, green, blue)
+                        values[index] = value.toInt()
+                        vm.updateAccent(android.graphics.Color.rgb(values[0], values[1], values[2]))
+                    }, valueRange = 0f..255f)
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 swatches.forEach { c ->
                     val argb = c.toInt()
-                    Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color(argb))
-                            .border(if (vm.accentArgb == argb) 3.dp else 0.dp, Color.White, CircleShape)
-                            .clickable { vm.updateAccent(argb) }
-                    )
+                    Box(Modifier.size(30.dp).clip(CircleShape).background(Color(argb)).border(if (vm.accentArgb == argb) 3.dp else 0.dp, t.text, CircleShape).clickable { vm.updateAccent(argb) })
                 }
-                OutlinedButton(onClick = { vm.updateAccent(0) }) { Text("Padrão do tema") }
+                OutlinedButton(onClick = { vm.updateAccent(0) }) { Text("Padrão") }
             }
-            Text("Ou escolha qualquer cor deslizando:", color = t.sub, fontSize = 13.sp)
-            Slider(
-                value = hue, onValueChange = {
-                    hue = it
-                    vm.updateAccent(android.graphics.Color.HSVToColor(floatArrayOf(it, 0.75f, 1f)))
-                }, valueRange = 0f..360f
-            )
+            Section("Cor secundária do gradiente", t)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Matiz", color = t.sub, fontSize = 12.sp)
+                Text(if (vm.accent2Argb == 0) "Automática" else "Personalizada", color = t.text, fontSize = 12.sp)
+            }
+            Slider(value = hue, onValueChange = { value ->
+                hue = value
+                vm.updateAccent2(android.graphics.Color.HSVToColor(floatArrayOf(value, 0.62f, 1f)))
+            }, valueRange = 0f..360f)
+            OutlinedButton(onClick = { vm.updateAccent2(0) }) { Text("Usar cor secundária do tema") }
+            Section("Gradientes e superfícies", t)
+            SwitchRow("Ativar gradientes", vm.gradientEnabled, t) { vm.updateGradient(it) }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("theme" to "Do tema", "carbon" to "Fibra de carbono", "matte" to "Preto fosco", "brushed" to "Metal escovado").forEach { (id, label) ->
+                    Chip(label, vm.texture == id, t) { vm.updateTexture(id) }
+                }
+            }
+            Section("Modelo da tela inicial", t)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Automático do tema", vm.layoutOverride == -1, t) { vm.updateLayout(-1) }
+                Chip("Orbit", vm.layoutOverride == 0, t) { vm.updateLayout(0) }
+                Chip("Lounge", vm.layoutOverride == 1, t) { vm.updateLayout(1) }
+                Chip("Apex", vm.layoutOverride == 2, t) { vm.updateLayout(2) }
+            }
+            OutlinedButton(onClick = { vm.resetAppearance() }) { Text("Restaurar aparência padrão") }
 
             Section("Tela de início", t)
-            Text("A tela inicial utiliza o painel Fúria sem renderização 3D para priorizar desempenho e legibilidade.", color = t.sub, fontSize = 13.sp)
+            Text("Sem fotografia ou modelo 3D. A identidade Chevrolet aparece apenas como assinatura gráfica discreta.", color = t.sub, fontSize = 13.sp)
 
             Section("Fonte", t)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fonts.forEachIndexed { i, (name, _) -> Chip(name, vm.font == i, t) { vm.updateFont(i) } }
             }
 
+            }
+            if (category == 1) {
             Section("Vídeo de inicialização", t)
             SwitchRow("Reproduzir vídeo ao abrir a launcher", vm.splashOn, t) { vm.updateSplashOn(it) }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -124,20 +152,8 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 color = t.sub, fontSize = 12.sp
             )
 
-            Section("Seu carro", t)
-            OutlinedTextField(
-                value = vm.brand, onValueChange = { vm.updateBrand(it.take(18)) },
-                label = { Text("Nome no painel") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            Text("Cor do carro desenhado", color = t.sub, fontSize = 13.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CarColors.forEachIndexed { i, (name, _) -> Chip(name, vm.carColor == i, t) { vm.updateCarColor(i) } }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { pickPhoto.launch(arrayOf("image/*")) }) { Text("Usar foto do meu carro") }
-                if (vm.photo != null) OutlinedButton(onClick = { vm.updatePhoto(null) }) { Text("Voltar ao Celta padrão") }
-            }
-
+            if (category == 2) {
             Section("OBD2 (adaptador ELM327 Bluetooth)", t)
             Text(
                 "1) Pareie o adaptador nas configurações de Bluetooth (senha 1234 ou 0000).  2) Escolha-o abaixo.  3) Conectar.",
@@ -183,11 +199,14 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
                 color = t.sub, fontSize = 12.sp
             )
 
+            }
+            if (category == 3) {
             Section("Sistema", t)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { ctx.openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }) { Text("Liberar acesso à mídia") }
                 Button(onClick = { ctx.openSettings(Settings.ACTION_HOME_SETTINGS) }) { Text("Definir como launcher padrão") }
                 OutlinedButton(onClick = { ctx.openSettings(Settings.ACTION_SETTINGS) }) { Text("Configurações do Android") }
+            }
             }
         }
     }
