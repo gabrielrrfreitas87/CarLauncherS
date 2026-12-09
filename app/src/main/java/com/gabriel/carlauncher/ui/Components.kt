@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -47,20 +49,22 @@ fun Glass(
     modifier: Modifier = Modifier,
     radius: Dp = 24.dp,
     onClick: (() -> Unit)? = null,
+    shape: Shape? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(radius)
+    val c = radius * 0.5f
+    val shape = shape ?: CutCornerShape(topStart = c, topEnd = 0.dp, bottomEnd = c, bottomStart = 0.dp)
     var m = modifier
         .clip(shape)
         .background(Brush.verticalGradient(listOf(t.card, t.card.copy(alpha = t.card.alpha * 0.55f))))
-        .border(1.dp, t.cardBorder, shape)
+        .border(1.dp, Brush.linearGradient(listOf(t.cardBorder, t.cardBorder.copy(alpha = t.cardBorder.alpha * 0.25f), t.cardBorder)), shape)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Box(m, content = content)
 }
 
 @Composable
 fun RoundBtn(icon: ImageVector, t: CarTheme, size: Dp = 52.dp, tint: Color = t.text, onClick: () -> Unit) {
-    Glass(t, Modifier.size(size), radius = size / 2, onClick = onClick) {
+    Glass(t, Modifier.size(size), radius = size / 2, onClick = onClick, shape = CircleShape) {
         Icon(icon, null, tint = tint, modifier = Modifier.align(Alignment.Center).size(size * 0.46f))
     }
 }
@@ -161,5 +165,17 @@ fun GaugeCard(
             val s = minOf(maxWidth, maxHeight)
             ArcGauge(value, min, max, label, unit, t, Modifier.size(s), redFrom, decimals)
         }
+    }
+}
+
+
+/** Ícone com brilho neon atrás. */
+@Composable
+fun GlowIcon(icon: ImageVector, t: CarTheme, size: Dp) {
+    Box(Modifier.size(size * 1.8f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.45f), Color.Transparent)))
+        }
+        Icon(icon, null, tint = t.accent, modifier = Modifier.size(size))
     }
 }

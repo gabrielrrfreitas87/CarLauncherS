@@ -67,7 +67,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
 
     var car3d by mutableStateOf(sp.getBoolean("car3d", true)); private set
     var shortcuts by mutableStateOf(
-        sp.getString("shortcuts_v2", "tab:NAV,tab:OBD,tab:VEICULO,act:apps,tab:AJUSTES")!!.split(",")
+        sp.getString("shortcuts_v3", "tab:NAV,pkg:com.google.android.youtube,tab:VEICULO,tab:OBD,act:apps,act:phone,tab:AJUSTES")!!.split(",")
     ); private set
     var font by mutableIntStateOf(sp.getInt("font", 0)); private set
 
@@ -93,7 +93,7 @@ class MainVM(app: Application) : AndroidViewModel(app) {
     fun updateCar3d(v: Boolean) { car3d = v; sp.edit().putBoolean("car3d", v).apply() }
     fun updateShortcut(i: Int, id: String) {
         shortcuts = shortcuts.toMutableList().also { if (i in it.indices) it[i] = id }
-        sp.edit().putString("shortcuts_v2", shortcuts.joinToString(",")).apply()
+        sp.edit().putString("shortcuts_v3", shortcuts.joinToString(",")).apply()
     }
     fun updateFont(i: Int) { font = i; sp.edit().putInt("font", i).apply() }
     fun setTheme(i: Int) { themeIdx = i; sp.edit().putInt("theme_v2", i).apply() }

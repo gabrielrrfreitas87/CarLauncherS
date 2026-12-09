@@ -180,6 +180,15 @@ fun Backdrop(t: CarTheme) {
                 center = Offset(w * 0.95f, h * 1.0f), radius = w * 0.5f
             )
         )
+        val mt = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, h * 0.78f)
+            lineTo(w * 0.10f, h * 0.62f); lineTo(w * 0.18f, h * 0.70f); lineTo(w * 0.30f, h * 0.50f)
+            lineTo(w * 0.40f, h * 0.68f); lineTo(w * 0.52f, h * 0.55f); lineTo(w * 0.64f, h * 0.72f)
+            lineTo(w * 0.76f, h * 0.52f); lineTo(w * 0.88f, h * 0.68f); lineTo(w, h * 0.58f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(mt, Brush.verticalGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), startY = h * 0.5f, endY = h))
+        drawPath(mt, t.accent.copy(alpha = 0.25f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
     }
 }
 
