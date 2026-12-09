@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,52 +43,45 @@ fun TelemetrySection(vm: MainVM, t: CarTheme, o: ObdState) {
     val quality = if (o.connected) answered * 100 / 8 else 0
     val age = if (o.updated > 0L) (System.currentTimeMillis() - o.updated) / 1000 else -1L
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Panel(t, Modifier.fillMaxWidth().height(64.dp)) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Panel(t, Modifier.fillMaxWidth().height(66.dp)) {
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                InfoCell("Conexão", if (o.demo) "Simulação" else if (o.connected) "Bluetooth ELM327" else "Sem adaptador", t, true)
-                InfoCell("Frequência", "%.1f Hz".format(o.hz), t, false)
-                InfoCell("Qualidade", "$quality%", t, false)
-                InfoCell(
-                    "Última atualização",
-                    if (age < 0) "--" else if (age < 2) "agora" else "há ${age}s", t, false
-                )
-                Text(
-                    if (tel.paused) "PAUSADO" else "AO VIVO",
-                    color = if (tel.paused) WarnColor else t.accent,
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp
-                )
+                InfoCell("CONEXÃO", if (o.demo) "Simulação" else if (o.connected) "ELM327" else "Desconectado", t, true)
+                InfoCell("FREQUÊNCIA", "%.1f Hz".format(o.hz), t, false)
+                InfoCell("QUALIDADE", "$quality%", t, false)
+                InfoCell("ATUALIZAÇÃO", if (age < 0) "--" else if (age < 2) "agora" else "há ${age}s", t, false)
+                Text(if (tel.paused) "PAUSADO" else "AO VIVO", color = if (tel.paused) WarnColor else t.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
 
         if (showSessions) {
             Panel(t, Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Cap("Sessões gravadas", t, Modifier.weight(1f))
-                        OutlinedButton(onClick = { sessions = tel.sessions() }) { Text("ATUALIZAR") }
+                        Cap("SESSÕES GRAVADAS", t, Modifier.weight(1f))
+                        OutlinedButton(onClick = { sessions = tel.sessions() }) { Text("ATUALIZAR", fontSize = 11.sp) }
                     }
-                    Text("Pasta: ${tel.dirPath()}", color = t.sub, fontSize = 11.sp)
+                    Text("Pasta: ${tel.dirPath()}", color = t.sub, fontSize = 10.sp, maxLines = 1)
                     if (sessions.isEmpty()) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Text("Nenhuma sessão gravada ainda.", color = t.sub, fontSize = 14.sp)
                         }
                     } else {
-                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             sessions.forEach { f ->
                                 Row(
-                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(t.track).padding(12.dp),
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(t.track).padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(f.name, color = t.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                        Text("${f.kb} KB", color = t.sub, fontSize = 11.sp)
+                                        Text(f.name, color = t.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text("${f.kb} KB", color = t.sub, fontSize = 10.sp)
                                     }
-                                    OutlinedButton(onClick = { tel.deleteSession(f.name); sessions = tel.sessions() }) { Text("APAGAR") }
+                                    OutlinedButton(onClick = { tel.deleteSession(f.name); sessions = tel.sessions() }) { Text("APAGAR", fontSize = 10.sp) }
                                 }
                             }
                         }
@@ -95,19 +89,19 @@ fun TelemetrySection(vm: MainVM, t: CarTheme, o: ObdState) {
                 }
             }
         } else {
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (r in 0..1) {
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (c in 0..3) {
                             val d = shown[r * 4 + c]
                             val cur = hist.lastOrNull()?.let { d.read(it) }
                             Panel(t, Modifier.weight(1f).fillMaxHeight()) {
-                                Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                    Row(verticalAlignment = Alignment.Top) {
-                                        Cap(d.label, t, Modifier.weight(1f))
-                                        Text(fmtVal(cur, d.decimals), color = t.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp)) {
+                                    Text(d.label.uppercase(), color = t.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Row(verticalAlignment = Alignment.Bottom) {
+                                        Text(fmtVal(cur, d.decimals), color = t.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                         Spacer(Modifier.width(3.dp))
-                                        Text(d.unit, color = t.sub, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                        Text(d.unit, color = t.sub, fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
                                     }
                                     LineChart(
                                         samples = hist, read = d.read, windowMs = 60_000L, t = t,
@@ -121,28 +115,22 @@ fun TelemetrySection(vm: MainVM, t: CarTheme, o: ObdState) {
             }
         }
 
-        Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { tel.togglePause() }, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                Text(if (tel.paused) "RETOMAR CAPTURA" else "PAUSAR CAPTURA", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Row(Modifier.fillMaxWidth().height(50.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { tel.togglePause() }, modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                Text(if (tel.paused) "RETOMAR" else "PAUSAR", fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
             }
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
-                    .background(
-                        if (tel.recording) Brush.horizontalGradient(listOf(WarnColor, WarnColor))
-                        else Brush.horizontalGradient(listOf(t.accent, t.accent2))
-                    )
-                    .clickable { tel.toggleRecording() },
+                    .background(Brush.horizontalGradient(if (tel.recording) listOf(WarnColor, WarnColor) else listOf(t.accent, t.accent2)))
+                    .clickable { tel.toggleRecording() }.padding(horizontal = 5.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    if (tel.recording) "PARAR GRAVAÇÃO · ${tel.recordedRows} linhas" else "GRAVAR SESSÃO",
-                    color = androidx.compose.ui.graphics.Color.Black, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
-                )
+                Text(if (tel.recording) "PARAR · ${tel.recordedRows}" else "GRAVAR SESSÃO", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
             }
             OutlinedButton(
                 onClick = { showSessions = !showSessions; sessions = tel.sessions() },
-                modifier = Modifier.weight(1f).fillMaxHeight()
-            ) { Text(if (showSessions) "VOLTAR AOS GRÁFICOS" else "SESSÕES GRAVADAS", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
+                modifier = Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+            ) { Text(if (showSessions) "VER GRÁFICOS" else "SESSÕES", fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1) }
         }
     }
 }

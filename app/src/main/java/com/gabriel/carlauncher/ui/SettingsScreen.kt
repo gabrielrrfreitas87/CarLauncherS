@@ -135,6 +135,30 @@ fun SettingsScreen(vm: MainVM, t: CarTheme, o: ObdState) {
             Section("Tela de início", t)
             Text("Sem fotografia ou modelo 3D. A identidade Chevrolet aparece apenas como assinatura gráfica discreta.", color = t.sub, fontSize = 13.sp)
 
+            Section("Atalhos personalizáveis da dock", t)
+            Text("Escolha o destino de cada botão da tela inicial. As alterações ficam salvas automaticamente.", color = t.sub, fontSize = 12.sp)
+            val shortcutChoices = listOf(
+                "tab:MIDIA" to "Música",
+                "tab:NAV" to "Navegação",
+                "tab:OBD" to "OBD2",
+                "tab:VEICULO" to "Veículo",
+                "tab:AJUSTES" to "Ajustes",
+                "act:phone" to "Telefone"
+            )
+            for (slot in 0 until 5) {
+                val selected = vm.shortcuts.getOrNull(slot) ?: ""
+                Section("Botão ${slot + 1}", t)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    shortcutChoices.forEach { (id, label) ->
+                        Chip(label, selected == id, t) { vm.updateShortcut(slot, id) }
+                    }
+                    vm.apps.take(16).forEach { app ->
+                        val id = "app:${app.pkg}"
+                        Chip(app.label, selected == id, t) { vm.updateShortcut(slot, id) }
+                    }
+                }
+            }
+
             Section("Fonte", t)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Fonts.forEachIndexed { i, (name, _) -> Chip(name, vm.font == i, t) { vm.updateFont(i) } }
